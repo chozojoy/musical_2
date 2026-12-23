@@ -1,0 +1,2112 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>뮤지컬 〈나는 반딧불〉 앙코르 | 데일리 임원 보고 대시보드</title>
+
+  <!-- Pretendard Font -->
+  <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Pretendard', '-apple-system', 'BlinkMacSystemFont', 'system-ui', 'Roboto', 'sans-serif'],
+          },
+          colors: {
+            navy: {
+              DEFAULT: '#13294B',
+              light: '#1E3A68',
+              dark: '#0C1B33',
+            },
+            gold: {
+              DEFAULT: '#C88A1E',
+              soft: '#FDF6E7',
+            },
+            emeraldExec: {
+              DEFAULT: '#0E8A5F',
+              soft: '#E8F6F0',
+            },
+            indigoExec: {
+              DEFAULT: '#3366CC',
+              soft: '#EBF1FC',
+            },
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    body {
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+      background-color: #F4F6F9;
+      color: #1E293B;
+      -webkit-font-smoothing: antialiased;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+    }
+    .touch-target {
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: rgba(19, 41, 75, 0.08);
+    }
+    .custom-scroll::-webkit-scrollbar {
+      height: 6px;
+      width: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: #F1F5F9;
+      border-radius: 9999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: #CBD5E1;
+      border-radius: 9999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb:hover {
+      background: #94A3B8;
+    }
+    @keyframes modalFadeIn {
+      from { opacity: 0; transform: translateY(8px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .modal-animate {
+      animation: modalFadeIn 0.16s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- ==================== 상단 고정 헤더 ==================== -->
+  <header class="sticky top-0 z-40 bg-navy text-white shadow-md">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2.5">
+      <!-- 좌측 타이틀 & D-Day -->
+      <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-white/10 border border-white/15 flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5 text-amber-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2m0 14v2m9-9h-2M5 12H3m15.364-6.364l-1.414 1.414M7.05 16.95l-1.414 1.414m12.728 0l-1.414-1.414M7.05 7.05L5.636 5.636M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-sm sm:text-base md:text-lg font-bold tracking-tight truncate">
+              뮤지컬 〈나는 반딧불〉 앙코르
+            </h1>
+            <span id="dDayBadge" class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-gold text-white tabular-nums shrink-0">
+              개막 D-14
+            </span>
+          </div>
+          <p class="text-[11px] sm:text-xs text-slate-300 truncate">
+            꿈의숲아트센터 퍼포먼스홀 · 2027.01.06~02.09 (40회 · 10,960석)
+          </p>
+        </div>
+      </div>
+
+      <!-- 우측 실시간 상태 배지 & 자동 갱신 & 액션 버튼 -->
+      <div class="flex items-center gap-1.5 sm:gap-2 ml-auto flex-wrap justify-end">
+        <div id="syncStatusBadge" class="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-white/10 text-slate-100 border border-white/15">
+          <span id="syncDot" class="w-2 h-2 rounded-full bg-amber-400 shrink-0"></span>
+          <span id="syncLabel" class="tabular-nums">연동 확인 중...</span>
+        </div>
+
+        <select id="autoSyncSelect" onchange="setAutoSyncInterval(this.value)" title="실시간 자동 갱신 주기"
+          class="touch-target px-2 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs font-medium border border-white/15 focus:outline-none cursor-pointer">
+          <option value="30" class="text-slate-900">자동 30초</option>
+          <option value="60" class="text-slate-900">자동 1분</option>
+          <option value="300" class="text-slate-900">자동 5분</option>
+          <option value="0" class="text-slate-900">수동</option>
+        </select>
+
+        <button id="btnRefresh" onclick="loadData(true)" title="지금 즉시 새로고침"
+          class="touch-target inline-flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 active:bg-white/25 text-xs font-semibold transition border border-white/15 disabled:opacity-50">
+          <svg id="refreshIcon" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+          </svg>
+          <span class="hidden sm:inline">새로고침</span>
+        </button>
+
+        <button onclick="openSettingsModal()" title="Google 시트 URL 설정"
+          class="touch-target inline-flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 active:bg-white/25 text-xs font-semibold transition border border-white/15">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+          </svg>
+          <span class="hidden md:inline">시트 설정</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== 안내 / 폴백 / 정합성 배너 ==================== -->
+  <div id="noticeBanner" class="hidden bg-amber-50 border-b border-amber-200">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-amber-900">
+      <div class="flex items-start sm:items-center gap-2">
+        <svg class="w-4 h-4 text-amber-600 shrink-0 mt-0.5 sm:mt-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+        </svg>
+        <span id="noticeText"></span>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <button onclick="openSettingsModal()" class="touch-target px-2.5 py-1 rounded-md bg-amber-200/70 hover:bg-amber-200 text-amber-950 font-semibold transition">
+          시트 설정
+        </button>
+        <button onclick="document.getElementById('noticeBanner').classList.add('hidden')" class="p-1 text-amber-700 hover:text-amber-950" aria-label="닫기">
+          ✕
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 메인 컨텐츠 ==================== -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-5">
+
+    <!-- 상단 컨트롤 바: 집계 기준 토글 & 기준 시각 -->
+    <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-3 sm:p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
+      <div class="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3">
+        <span class="text-xs font-bold text-slate-500 uppercase tracking-wider">집계 기준</span>
+        <div class="inline-flex p-1 rounded-xl bg-slate-100 border border-slate-200/80 w-full sm:w-auto">
+          <button id="modeAllBtn" onclick="setCalcMode('all')"
+            class="touch-target flex-1 sm:flex-none px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition bg-navy text-white shadow-sm">
+            전체 점유 기준 <span class="font-normal opacity-85 hidden sm:inline">(뉴스1 포함 · 10,960석)</span>
+          </button>
+          <button id="modeRealBtn" onclick="setCalcMode('real')"
+            class="touch-target flex-1 sm:flex-none px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition text-slate-600 hover:text-slate-900">
+            실판매 기준 <span class="font-normal opacity-80 hidden sm:inline">(뉴스1 제외 · 9,200석)</span>
+          </button>
+        </div>
+      </div>
+      <div class="flex items-center justify-between md:justify-end gap-3 text-xs text-slate-500">
+        <span id="modeSubHint" class="sm:hidden font-medium text-navy">10,960석 기준 (뉴스1 포함)</span>
+        <span id="lastUpdatedText" class="tabular-nums">기준: 2026-12-23 스냅샷</span>
+      </div>
+    </section>
+
+    <!-- Hero KPI 4개 카드 -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      <!-- KPI 1: 누적 판매·점유 -->
+      <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 sm:p-5 flex flex-col justify-between border-t-4 border-t-navy">
+        <div class="flex items-center justify-between gap-1">
+          <span id="kpi1Title" class="text-xs sm:text-sm font-semibold text-slate-500">누적 판매·점유</span>
+          <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-indigoExec-soft text-indigoExec tabular-nums" id="kpi1RateBadge">23.5%</span>
+        </div>
+        <div class="mt-2.5">
+          <div class="flex items-baseline gap-1.5 flex-wrap">
+            <span id="kpi1Main" class="text-2xl sm:text-3xl font-extrabold text-navy tabular-nums">2,571</span>
+            <span class="text-xs sm:text-sm font-semibold text-slate-500">매</span>
+          </div>
+          <div class="w-full bg-slate-100 rounded-full h-2 mt-2.5 overflow-hidden">
+            <div id="kpi1Bar" class="bg-indigoExec h-2 rounded-full transition-all duration-500" style="width: 23.5%"></div>
+          </div>
+          <p id="kpi1Sub" class="mt-2 text-[11px] sm:text-xs text-slate-500 tabular-nums">
+            기준 10,960석 · 회당 평균 64.3매
+          </p>
+        </div>
+      </div>
+
+      <!-- KPI 2: 누적 예매 금액 -->
+      <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 sm:p-5 flex flex-col justify-between border-t-4 border-t-gold">
+        <div class="flex items-center justify-between gap-1">
+          <span class="text-xs sm:text-sm font-semibold text-slate-500">누적 예매 금액</span>
+          <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-gold-soft text-gold tabular-nums">매출</span>
+        </div>
+        <div class="mt-2.5">
+          <div class="flex items-baseline gap-1 flex-wrap">
+            <span id="kpi2Main" class="text-xl sm:text-3xl font-extrabold text-navy tabular-nums">₩8,311,000</span>
+          </div>
+          <p id="kpi2Unit" class="mt-2 text-[11px] sm:text-xs font-semibold text-gold tabular-nums">
+            유료기재 객단가 ₩29,472
+          </p>
+          <p id="kpi2Sub" class="mt-1 text-[11px] sm:text-xs text-slate-500 tabular-nums">
+            놀티켓 ₩7,773,500 · 단체 ₩537,500
+          </p>
+        </div>
+      </div>
+
+      <!-- KPI 3: 놀티켓 온라인 유료 판매 -->
+      <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 sm:p-5 flex flex-col justify-between border-t-4 border-t-emeraldExec">
+        <div class="flex items-center justify-between gap-1">
+          <span class="text-xs sm:text-sm font-semibold text-slate-500">놀티켓 유료 판매</span>
+          <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emeraldExec-soft text-emeraldExec tabular-nums">온라인</span>
+        </div>
+        <div class="mt-2.5">
+          <div class="flex items-baseline gap-1.5 flex-wrap">
+            <span id="kpi3Main" class="text-2xl sm:text-3xl font-extrabold text-emeraldExec tabular-nums">250</span>
+            <span class="text-xs sm:text-sm font-semibold text-slate-500">매</span>
+          </div>
+          <p id="kpi3Unit" class="mt-2 text-[11px] sm:text-xs font-semibold text-slate-700 tabular-nums">
+            평균 단가 ₩31,094
+          </p>
+          <p id="kpi3Sub" class="mt-1 text-[11px] sm:text-xs text-slate-500 tabular-nums">
+            판매 발생 30 / 40회차
+          </p>
+        </div>
+      </div>
+
+      <!-- KPI 4: 잔여 좌석 / 단체·기업 예매 -->
+      <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 sm:p-5 flex flex-col justify-between border-t-4 border-t-indigoExec">
+        <div class="flex items-center justify-between gap-1">
+          <span class="text-xs sm:text-sm font-semibold text-slate-500">잔여 좌석 / 단체</span>
+          <span id="kpi4SoldoutBadge" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-50 text-rose-600 tabular-nums">매진 1회</span>
+        </div>
+        <div class="mt-2.5">
+          <div class="flex items-baseline gap-1.5 flex-wrap">
+            <span id="kpi4Main" class="text-2xl sm:text-3xl font-extrabold text-navy tabular-nums">8,389</span>
+            <span class="text-xs sm:text-sm font-semibold text-slate-500">석 잔여</span>
+          </div>
+          <p id="kpi4Group" class="mt-2 text-[11px] sm:text-xs font-semibold text-indigoExec tabular-nums">
+            단체·기업 561매 (12건)
+          </p>
+          <p id="kpi4Sub" class="mt-1 text-[11px] sm:text-xs text-slate-500 tabular-nums">
+            뉴스1 기본 배정 1,760매
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 전체 좌석 구성 한눈에 보기 누적 바 -->
+    <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 sm:p-5">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 mb-3">
+        <h2 class="text-sm sm:text-base font-bold text-navy flex items-center gap-2">
+          <span class="w-1.5 h-4 rounded-full bg-gold inline-block"></span>
+          전체 좌석 구성 한눈에 보기
+        </h2>
+        <span id="barTotalCaption" class="text-xs text-slate-500 tabular-nums">총 10,960석 (40회 × 274석)</span>
+      </div>
+
+      <!-- Stacked Progress Bar -->
+      <div class="w-full h-5 sm:h-6 rounded-xl bg-slate-100 overflow-hidden flex shadow-inner">
+        <div id="segNol" class="bg-emeraldExec h-full transition-all duration-500" title="놀티켓 유료"></div>
+        <div id="segGroup" class="bg-indigoExec h-full transition-all duration-500" title="단체·기업"></div>
+        <div id="segNews1" class="bg-gold h-full transition-all duration-500" title="뉴스1 배정"></div>
+        <div id="segRemain" class="bg-slate-200 h-full transition-all duration-500" title="잔여 좌석"></div>
+      </div>
+
+      <!-- Legend -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mt-3.5 text-xs">
+        <div class="flex items-center gap-2 p-2 rounded-xl bg-slate-50 border border-slate-100">
+          <span class="w-3 h-3 rounded-sm bg-emeraldExec shrink-0"></span>
+          <div class="min-w-0">
+            <div class="text-slate-500 text-[11px]">놀티켓 유료</div>
+            <div id="legNol" class="font-bold text-slate-800 tabular-nums">250매 (2.3%)</div>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 p-2 rounded-xl bg-slate-50 border border-slate-100">
+          <span class="w-3 h-3 rounded-sm bg-indigoExec shrink-0"></span>
+          <div class="min-w-0">
+            <div class="text-slate-500 text-[11px]">단체·기업</div>
+            <div id="legGroup" class="font-bold text-slate-800 tabular-nums">561매 (5.1%)</div>
+          </div>
+        </div>
+        <div id="legNews1Box" class="flex items-center gap-2 p-2 rounded-xl bg-slate-50 border border-slate-100 transition-opacity">
+          <span class="w-3 h-3 rounded-sm bg-gold shrink-0"></span>
+          <div class="min-w-0">
+            <div class="text-slate-500 text-[11px]">뉴스1 배정</div>
+            <div id="legNews1" class="font-bold text-slate-800 tabular-nums">1,760매 (16.1%)</div>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 p-2 rounded-xl bg-slate-50 border border-slate-100">
+          <span class="w-3 h-3 rounded-sm bg-slate-300 shrink-0"></span>
+          <div class="min-w-0">
+            <div class="text-slate-500 text-[11px]">잔여 좌석</div>
+            <div id="legRemain" class="font-bold text-slate-800 tabular-nums">8,389석 (76.5%)</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 4개 탭 네비게이션 ==================== -->
+    <nav class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-1.5 flex overflow-x-auto custom-scroll gap-1" role="tablist">
+      <button onclick="switchTab('summary')" data-tab="summary"
+        class="tab-btn touch-target flex-1 min-w-[110px] px-3 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition whitespace-nowrap bg-navy text-white shadow-sm">
+        📊 요약 브리핑
+      </button>
+      <button onclick="switchTab('calendar')" data-tab="calendar"
+        class="tab-btn touch-target flex-1 min-w-[115px] px-3 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition whitespace-nowrap text-slate-600 hover:bg-slate-100">
+        🗓️ 캘린더 히트맵
+      </button>
+      <button onclick="switchTab('shows')" data-tab="shows"
+        class="tab-btn touch-target flex-1 min-w-[125px] px-3 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition whitespace-nowrap text-slate-600 hover:bg-slate-100">
+        🎫 회차별 상세 (40회)
+      </button>
+      <button onclick="switchTab('analysis')" data-tab="analysis"
+        class="tab-btn touch-target flex-1 min-w-[120px] px-3 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition whitespace-nowrap text-slate-600 hover:bg-slate-100">
+        🏢 단체·권종 분석
+      </button>
+    </nav>
+
+    <!-- ==================== TAB 1: 요약 브리핑 ==================== -->
+    <section id="tab-summary" class="tab-panel space-y-5">
+      <!-- 상단 2열: 주차별 막대 차트 + 놀티켓 권종 도넛 차트 -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5">
+        <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 sm:p-5">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h3 class="text-sm sm:text-base font-bold text-navy">주차별(1~5주차) 채널별 누적 현황</h3>
+              <p class="text-xs text-slate-500">주차당 8회차 · 회차당 274석</p>
+            </div>
+          </div>
+          <div class="relative h-64 sm:h-72 w-full">
+            <canvas id="weeklyChart"></canvas>
+          </div>
+        </div>
+
+        <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 sm:p-5 flex flex-col">
+          <div class="mb-3">
+            <h3 class="text-sm sm:text-base font-bold text-navy">놀티켓 할인 권종별 판매 비중</h3>
+            <p id="tierChartSub" class="text-xs text-slate-500">온라인 유료 판매 기준 (250매)</p>
+          </div>
+          <div class="relative h-56 sm:h-64 w-full flex-1 flex items-center justify-center">
+            <canvas id="tierChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- 주차별 실적 요약표 (클릭 시 해당 주차 회차 필터 이동) -->
+      <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+        <div class="px-4 sm:px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
+          <h3 class="text-sm sm:text-base font-bold text-navy">주차별 실적 요약</h3>
+          <span class="text-xs text-indigoExec font-semibold">행 클릭 시 해당 주차 회차 보기 〉</span>
+        </div>
+        <div class="overflow-x-auto custom-scroll">
+          <table class="w-full text-xs sm:text-sm text-left">
+            <thead class="bg-slate-50 text-slate-500 font-semibold border-b border-slate-200">
+              <tr>
+                <th class="px-4 py-3 whitespace-nowrap">주차 (기간)</th>
+                <th class="px-3 py-3 text-right whitespace-nowrap">회차</th>
+                <th class="px-3 py-3 text-right whitespace-nowrap">기준좌석</th>
+                <th class="px-3 py-3 text-right whitespace-nowrap text-emeraldExec">놀티켓</th>
+                <th class="px-3 py-3 text-right whitespace-nowrap text-indigoExec">단체·기업</th>
+                <th class="px-3 py-3 text-right whitespace-nowrap text-gold">뉴스1</th>
+                <th class="px-3 py-3 text-right whitespace-nowrap font-bold text-navy">누적합계</th>
+                <th class="px-3 py-3 text-right whitespace-nowrap">점유율</th>
+                <th class="px-4 py-3 text-right whitespace-nowrap">예매금액</th>
+              </tr>
+            </thead>
+            <tbody id="weeklyTableBody" class="divide-y divide-slate-100 tabular-nums"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 하단 2열: 평일 vs 주말·공휴일 비교 + 점유율 TOP 5 회차 -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5">
+        <div class="lg:col-span-6 bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+          <div class="px-4 sm:px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
+            <h3 class="text-sm sm:text-base font-bold text-navy">평일 vs 주말·공휴일 비교</h3>
+            <span class="text-[11px] text-indigoExec font-semibold">클릭 시 필터 이동 〉</span>
+          </div>
+          <div class="overflow-x-auto custom-scroll">
+            <table class="w-full text-xs sm:text-sm text-left">
+              <thead class="bg-slate-50 text-slate-500 font-semibold border-b border-slate-200">
+                <tr>
+                  <th class="px-4 py-3">구분</th>
+                  <th class="px-3 py-3 text-right">회차</th>
+                  <th class="px-3 py-3 text-right">누적매수</th>
+                  <th class="px-3 py-3 text-right">점유율</th>
+                  <th class="px-3 py-3 text-right">회당평균</th>
+                  <th class="px-4 py-3 text-right">예매금액</th>
+                </tr>
+              </thead>
+              <tbody id="dayTypeTableBody" class="divide-y divide-slate-100 tabular-nums"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="lg:col-span-6 bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+          <div class="px-4 sm:px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
+            <h3 class="text-sm sm:text-base font-bold text-navy">점유율 상위 TOP 5 회차</h3>
+            <span class="text-[11px] text-indigoExec font-semibold">클릭·터치 시 상세 〉</span>
+          </div>
+          <div id="top5List" class="divide-y divide-slate-100"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: 캘린더 히트맵 ==================== -->
+    <section id="tab-calendar" class="tab-panel hidden space-y-4">
+      <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 sm:p-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+          <div>
+            <h3 class="text-sm sm:text-base font-bold text-navy">공연 일정 캘린더 히트맵 (2027.01.03 ~ 02.09)</h3>
+            <p class="text-xs text-slate-500">공연 날짜를 클릭/터치하면 해당 일자의 회차별 상세 현황을 확인할 수 있습니다.</p>
+          </div>
+          <div class="flex items-center gap-1.5 text-[11px] text-slate-600 flex-wrap">
+            <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-400 border border-slate-200">휴관/셋업</span>
+            <span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200">~20%</span>
+            <span class="px-2 py-0.5 rounded bg-emerald-200/70 text-emerald-950 border border-emerald-300">20~40%</span>
+            <span class="px-2 py-0.5 rounded bg-indigo-200/80 text-indigo-950 border border-indigo-300">40~70%</span>
+            <span class="px-2 py-0.5 rounded bg-amber-300/80 text-amber-950 border border-amber-400 font-bold">70%+ / 매진</span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-7 gap-1.5 sm:gap-2 text-center text-xs font-bold mb-2">
+          <div class="py-1.5 text-rose-600">일</div>
+          <div class="py-1.5 text-slate-600">월</div>
+          <div class="py-1.5 text-slate-600">화</div>
+          <div class="py-1.5 text-slate-600">수</div>
+          <div class="py-1.5 text-slate-600">목</div>
+          <div class="py-1.5 text-slate-600">금</div>
+          <div class="py-1.5 text-blue-600">토</div>
+        </div>
+
+        <div id="calendarGrid" class="grid grid-cols-7 gap-1.5 sm:gap-2"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: 회차별 상세 (40회) ==================== -->
+    <section id="tab-shows" class="tab-panel hidden space-y-4">
+      <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-3.5 sm:p-4 flex flex-col lg:flex-row gap-3">
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 flex-1">
+          <select id="filterWeek" onchange="renderShowsTab()"
+            class="px-3 py-2 rounded-xl border border-slate-200 text-xs sm:text-sm bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigoExec/30">
+            <option value="all">전체 주차 (1~5주차)</option>
+            <option value="1">1주차 (01/06~01/10)</option>
+            <option value="2">2주차 (01/13~01/17)</option>
+            <option value="3">3주차 (01/20~01/24)</option>
+            <option value="4">4주차 (01/27~01/31)</option>
+            <option value="5">5주차 (02/03~02/09)</option>
+          </select>
+
+          <select id="filterDayType" onchange="renderShowsTab()"
+            class="px-3 py-2 rounded-xl border border-slate-200 text-xs sm:text-sm bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigoExec/30">
+            <option value="all">전체 구분</option>
+            <option value="평일">평일 (14회)</option>
+            <option value="주말·공휴일">주말·공휴일 (26회)</option>
+          </select>
+
+          <select id="filterSort" onchange="renderShowsTab()"
+            class="col-span-2 sm:col-span-1 px-3 py-2 rounded-xl border border-slate-200 text-xs sm:text-sm bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigoExec/30">
+            <option value="dateAsc">일정순 (기본)</option>
+            <option value="rateDesc">점유율 높은순</option>
+            <option value="rateAsc">점유율 낮은순</option>
+            <option value="revDesc">매출 높은순</option>
+            <option value="remainAsc">잔여석 적은순</option>
+          </select>
+        </div>
+
+        <div class="relative lg:w-72">
+          <input id="filterSearch" type="text" oninput="renderShowsTab()" placeholder="날짜, 구매자(예: 기업은행, 효성) 검색..."
+            class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 text-xs sm:text-sm bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigoExec/30" />
+          <svg class="w-4 h-4 text-slate-400 absolute left-3 top-2.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 104.5 4.5a7.5 7.5 0 0012.15 12.15z"/>
+          </svg>
+        </div>
+      </div>
+
+      <!-- PC 테이블 뷰 -->
+      <div class="hidden md:block bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+        <div class="overflow-x-auto custom-scroll">
+          <table class="w-full text-sm text-left">
+            <thead class="bg-slate-50 text-slate-500 font-semibold border-b border-slate-200 text-xs">
+              <tr>
+                <th class="px-4 py-3">회차</th>
+                <th class="px-3 py-3">구분</th>
+                <th class="px-3 py-3 text-right text-emeraldExec">놀티켓</th>
+                <th class="px-3 py-3 text-right text-indigoExec">단체·기업</th>
+                <th class="px-3 py-3 text-right text-gold">뉴스1</th>
+                <th class="px-3 py-3 text-right font-bold text-navy">누적</th>
+                <th class="px-3 py-3 text-right">잔여</th>
+                <th class="px-3 py-3 w-36">점유율</th>
+                <th class="px-3 py-3 text-right">예매금액</th>
+                <th class="px-4 py-3 text-center">상태</th>
+              </tr>
+            </thead>
+            <tbody id="showsTableBody" class="divide-y divide-slate-100 tabular-nums"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 모바일 카드 뷰 -->
+      <div id="showsMobileList" class="md:hidden space-y-2.5"></div>
+    </section>
+
+    <!-- ==================== TAB 4: 단체·권종 분석 ==================== -->
+    <section id="tab-analysis" class="tab-panel hidden space-y-5">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <!-- 단체·기업별 누적 현황 -->
+        <div class="lg:col-span-6 bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+          <div class="px-4 sm:px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
+            <div>
+              <h3 class="text-sm sm:text-base font-bold text-navy">단체·기업별 누적 예매 현황</h3>
+              <p class="text-xs text-slate-500">배정 회차 칩을 클릭/터치하면 해당 회차 상세로 이동합니다.</p>
+            </div>
+            <span id="groupTotalBadge" class="px-2.5 py-1 rounded-full text-xs font-bold bg-indigoExec-soft text-indigoExec tabular-nums">561매</span>
+          </div>
+          <div class="overflow-x-auto custom-scroll">
+            <table class="w-full text-xs sm:text-sm text-left">
+              <thead class="bg-slate-50 text-slate-500 font-semibold border-b border-slate-200">
+                <tr>
+                  <th class="px-4 py-3">단체 / 기업명</th>
+                  <th class="px-3 py-3 text-right">매수</th>
+                  <th class="px-3 py-3 text-right">금액</th>
+                  <th class="px-4 py-3">배정 회차</th>
+                </tr>
+              </thead>
+              <tbody id="groupAnalysisBody" class="divide-y divide-slate-100 tabular-nums"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 놀티켓 할인 권종별 분석 -->
+        <div class="lg:col-span-6 bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+          <div class="px-4 sm:px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
+            <div>
+              <h3 class="text-sm sm:text-base font-bold text-navy">놀티켓 할인 권종별 판매 분석</h3>
+              <p class="text-xs text-slate-500">권종별 매수·비중·매출·평균단가</p>
+            </div>
+            <span id="tierTotalBadge" class="px-2.5 py-1 rounded-full text-xs font-bold bg-emeraldExec-soft text-emeraldExec tabular-nums">250매</span>
+          </div>
+          <div class="overflow-x-auto custom-scroll">
+            <table class="w-full text-xs sm:text-sm text-left">
+              <thead class="bg-slate-50 text-slate-500 font-semibold border-b border-slate-200">
+                <tr>
+                  <th class="px-4 py-3">할인 권종명</th>
+                  <th class="px-3 py-3 text-right">매수</th>
+                  <th class="px-3 py-3 text-right">비중</th>
+                  <th class="px-3 py-3 text-right">매출액</th>
+                  <th class="px-4 py-3 text-right">평균단가</th>
+                </tr>
+              </thead>
+              <tbody id="tierAnalysisBody" class="divide-y divide-slate-100 tabular-nums"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="max-w-7xl w-full mx-auto px-3 sm:px-6 py-5 text-center text-xs text-slate-400">
+    뮤지컬 〈나는 반딧불〉 앙코르 데일리 임원 보고 대시보드 · 꿈의숲아트센터 퍼포먼스홀 (회당 274석)
+  </footer>
+
+  <!-- ==================== 회차 / 일자 상세 모달 ==================== -->
+  <div id="detailModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-2.5 sm:p-4" onclick="if(event.target===this) closeDetailModal()">
+    <div class="modal-animate bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="bg-navy text-white px-4 sm:px-5 py-3.5 flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <h3 id="modalTitle" class="text-base sm:text-lg font-bold truncate">회차 상세</h3>
+          <p id="modalSubtitle" class="text-xs text-slate-300 mt-0.5 truncate"></p>
+        </div>
+        <button onclick="closeDetailModal()" class="touch-target w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition shrink-0" aria-label="닫기">
+          ✕
+        </button>
+      </div>
+      <div id="modalBody" class="p-4 sm:p-5 overflow-y-auto custom-scroll space-y-4"></div>
+    </div>
+  </div>
+
+  <!-- ==================== Google 시트 URL 설정 모달 ==================== -->
+  <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4" onclick="if(event.target===this) closeSettingsModal()">
+    <div class="modal-animate bg-white rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden">
+      <div class="bg-navy text-white px-5 py-4 flex items-center justify-between">
+        <h3 class="text-base font-bold">Google 스프레드시트 실시간 연동 설정</h3>
+        <button onclick="closeSettingsModal()" class="touch-target w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center text-white">✕</button>
+      </div>
+      <div class="p-5 space-y-4 text-sm">
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1.5">Google 스프레드시트 URL 또는 문서 ID</label>
+          <input id="sheetUrlInput" type="text"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigoExec/40"
+            placeholder="https://docs.google.com/spreadsheets/d/..." />
+          <p id="settingsError" class="hidden mt-1.5 text-xs font-semibold text-rose-600">올바른 Google 스프레드시트 URL 또는 문서 ID를 입력해 주세요.</p>
+          <p class="mt-1.5 text-xs text-slate-500">
+            시트 우측 상단 <strong>[공유 → 링크가 있는 모든 사용자: 뷰어]</strong>로 설정되어 있어야 실시간 연동됩니다.
+          </p>
+        </div>
+
+        <div class="bg-slate-50 rounded-xl p-3 border border-slate-200 text-xs text-slate-600 space-y-1">
+          <div class="font-bold text-slate-700">연동 대상 시트 및 정확한 조회 범위</div>
+          <div>• <code class="bg-white px-1.5 py-0.5 rounded border">일자·회차별 현황 (B5:S50)</code></div>
+          <div>• <code class="bg-white px-1.5 py-0.5 rounded border">예매 상세 (B6:J1000)</code> · <code class="bg-white px-1.5 py-0.5 rounded border">놀티켓 판매현황 (A1:P2000)</code></div>
+        </div>
+
+        <div id="copyToast" class="hidden text-xs font-semibold text-emeraldExec bg-emeraldExec-soft px-3 py-2 rounded-lg">
+          공유용 대시보드 URL이 클립보드에 복사되었습니다.
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
+          <button onclick="copyShareUrl()" class="touch-target px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition">
+            ?sheet= 공유 링크 복사
+          </button>
+          <div class="flex items-center gap-2 ml-auto">
+            <button onclick="resetDefaultSheet()" class="touch-target px-3 py-2 rounded-xl text-xs font-semibold text-slate-500 hover:text-slate-800">
+              기본값 복원
+            </button>
+            <button onclick="saveSheetSettings()" class="touch-target px-4 py-2 rounded-xl bg-navy hover:bg-navy-light text-white text-xs sm:text-sm font-bold transition">
+              저장 및 연동
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 대시보드 로직 (JavaScript) ==================== -->
+  <script>
+    // =========================================================================
+    // 1. 마스터 설정 및 40회차 기본 스케줄
+    // =========================================================================
+    const DEFAULT_SHEET_URL = 'https://docs.google.com/spreadsheets/d/1xGvuV6ot8FXSeL49owwNNO6GnF6KZJ5GIVLY4r0eccA/edit?usp=sharing';
+    const STORAGE_KEY_SHEET = 'firefly_dashboard_sheet_url_v2';
+    const STORAGE_KEY_AUTOSYNC = 'firefly_dashboard_autosync_sec_v2';
+    const STORAGE_KEY_PREV = 'firefly_dashboard_prev_totals_v2';
+    const CAPACITY_PER_SHOW = 274;
+    const NEWS1_DEFAULT_QTY = 44;
+
+    const SHEET_SPECS = {
+      status:  { name: '일자·회차별 현황', range: 'B5:S50' },
+      details: { name: '예매 상세',       range: 'B6:J1000' },
+      nol:     { name: '놀티켓 판매현황', range: 'A1:P2000' },
+    };
+
+    const MASTER_SHOWS = [
+      // 1주차 (8회)
+      { num: 1,  code: '01/06(수) 11:00', date: '2027-01-06', dow: '수', time: '11:00', week: 1, dayType: '평일', cat: '평일' },
+      { num: 2,  code: '01/07(목) 11:00', date: '2027-01-07', dow: '목', time: '11:00', week: 1, dayType: '평일', cat: '평일' },
+      { num: 3,  code: '01/08(금) 19:30', date: '2027-01-08', dow: '금', time: '19:30', week: 1, dayType: '평일', cat: '평일' },
+      { num: 4,  code: '01/09(토) 11:00', date: '2027-01-09', dow: '토', time: '11:00', week: 1, dayType: '주말·공휴일', cat: '주말' },
+      { num: 5,  code: '01/09(토) 14:00', date: '2027-01-09', dow: '토', time: '14:00', week: 1, dayType: '주말·공휴일', cat: '주말' },
+      { num: 6,  code: '01/09(토) 16:30', date: '2027-01-09', dow: '토', time: '16:30', week: 1, dayType: '주말·공휴일', cat: '주말' },
+      { num: 7,  code: '01/10(일) 11:00', date: '2027-01-10', dow: '일', time: '11:00', week: 1, dayType: '주말·공휴일', cat: '주말' },
+      { num: 8,  code: '01/10(일) 14:00', date: '2027-01-10', dow: '일', time: '14:00', week: 1, dayType: '주말·공휴일', cat: '주말' },
+      // 2주차 (8회)
+      { num: 9,  code: '01/13(수) 11:00', date: '2027-01-13', dow: '수', time: '11:00', week: 2, dayType: '평일', cat: '평일' },
+      { num: 10, code: '01/14(목) 11:00', date: '2027-01-14', dow: '목', time: '11:00', week: 2, dayType: '평일', cat: '평일' },
+      { num: 11, code: '01/15(금) 19:30', date: '2027-01-15', dow: '금', time: '19:30', week: 2, dayType: '평일', cat: '평일' },
+      { num: 12, code: '01/16(토) 11:00', date: '2027-01-16', dow: '토', time: '11:00', week: 2, dayType: '주말·공휴일', cat: '주말' },
+      { num: 13, code: '01/16(토) 14:00', date: '2027-01-16', dow: '토', time: '14:00', week: 2, dayType: '주말·공휴일', cat: '주말' },
+      { num: 14, code: '01/16(토) 16:30', date: '2027-01-16', dow: '토', time: '16:30', week: 2, dayType: '주말·공휴일', cat: '주말' },
+      { num: 15, code: '01/17(일) 11:00', date: '2027-01-17', dow: '일', time: '11:00', week: 2, dayType: '주말·공휴일', cat: '주말' },
+      { num: 16, code: '01/17(일) 14:00', date: '2027-01-17', dow: '일', time: '14:00', week: 2, dayType: '주말·공휴일', cat: '주말' },
+      // 3주차 (8회)
+      { num: 17, code: '01/20(수) 11:00', date: '2027-01-20', dow: '수', time: '11:00', week: 3, dayType: '평일', cat: '평일' },
+      { num: 18, code: '01/21(목) 11:00', date: '2027-01-21', dow: '목', time: '11:00', week: 3, dayType: '평일', cat: '평일' },
+      { num: 19, code: '01/22(금) 19:30', date: '2027-01-22', dow: '금', time: '19:30', week: 3, dayType: '평일', cat: '평일' },
+      { num: 20, code: '01/23(토) 11:00', date: '2027-01-23', dow: '토', time: '11:00', week: 3, dayType: '주말·공휴일', cat: '주말' },
+      { num: 21, code: '01/23(토) 14:00', date: '2027-01-23', dow: '토', time: '14:00', week: 3, dayType: '주말·공휴일', cat: '주말' },
+      { num: 22, code: '01/23(토) 16:30', date: '2027-01-23', dow: '토', time: '16:30', week: 3, dayType: '주말·공휴일', cat: '주말' },
+      { num: 23, code: '01/24(일) 11:00', date: '2027-01-24', dow: '일', time: '11:00', week: 3, dayType: '주말·공휴일', cat: '주말' },
+      { num: 24, code: '01/24(일) 14:00', date: '2027-01-24', dow: '일', time: '14:00', week: 3, dayType: '주말·공휴일', cat: '주말' },
+      // 4주차 (8회)
+      { num: 25, code: '01/27(수) 11:00', date: '2027-01-27', dow: '수', time: '11:00', week: 4, dayType: '평일', cat: '평일' },
+      { num: 26, code: '01/28(목) 11:00', date: '2027-01-28', dow: '목', time: '11:00', week: 4, dayType: '평일', cat: '평일' },
+      { num: 27, code: '01/29(금) 19:30', date: '2027-01-29', dow: '금', time: '19:30', week: 4, dayType: '평일', cat: '평일' },
+      { num: 28, code: '01/30(토) 11:00', date: '2027-01-30', dow: '토', time: '11:00', week: 4, dayType: '주말·공휴일', cat: '주말' },
+      { num: 29, code: '01/30(토) 14:00', date: '2027-01-30', dow: '토', time: '14:00', week: 4, dayType: '주말·공휴일', cat: '주말' },
+      { num: 30, code: '01/30(토) 16:30', date: '2027-01-30', dow: '토', time: '16:30', week: 4, dayType: '주말·공휴일', cat: '주말' },
+      { num: 31, code: '01/31(일) 11:00', date: '2027-01-31', dow: '일', time: '11:00', week: 4, dayType: '주말·공휴일', cat: '주말' },
+      { num: 32, code: '01/31(일) 14:00', date: '2027-01-31', dow: '일', time: '14:00', week: 4, dayType: '주말·공휴일', cat: '주말' },
+      // 5주차 (8회)
+      { num: 33, code: '02/03(수) 11:00', date: '2027-02-03', dow: '수', time: '11:00', week: 5, dayType: '평일', cat: '평일' },
+      { num: 34, code: '02/04(목) 11:00', date: '2027-02-04', dow: '목', time: '11:00', week: 5, dayType: '평일', cat: '평일' },
+      { num: 35, code: '02/06(토) 11:00', date: '2027-02-06', dow: '토', time: '11:00', week: 5, dayType: '주말·공휴일', cat: '설날 연휴' },
+      { num: 36, code: '02/06(토) 14:00', date: '2027-02-06', dow: '토', time: '14:00', week: 5, dayType: '주말·공휴일', cat: '설날 연휴' },
+      { num: 37, code: '02/08(월) 11:00', date: '2027-02-08', dow: '월', time: '11:00', week: 5, dayType: '주말·공휴일', cat: '설날 연휴' },
+      { num: 38, code: '02/08(월) 14:00', date: '2027-02-08', dow: '월', time: '14:00', week: 5, dayType: '주말·공휴일', cat: '설날 연휴' },
+      { num: 39, code: '02/09(화) 11:00', date: '2027-02-09', dow: '화', time: '11:00', week: 5, dayType: '주말·공휴일', cat: '설 대체휴일' },
+      { num: 40, code: '02/09(화) 14:00', date: '2027-02-09', dow: '화', time: '14:00', week: 5, dayType: '주말·공휴일', cat: '설 대체휴일' },
+    ];
+
+    const WEEK_LABELS = {
+      1: '1주차 (01/06~01/10)',
+      2: '2주차 (01/13~01/17)',
+      3: '3주차 (01/20~01/24)',
+      4: '4주차 (01/27~01/31)',
+      5: '5주차 (02/03~02/09)',
+    };
+
+    // =========================================================================
+    // 2. 내장 최신 스냅샷 데이터 (2026-12-23 기준)
+    //    총 40회, 10,960석 / 누적 2,571매 (23.5%) / 잔여 8,389석 / 총액 ₩8,311,000
+    // =========================================================================
+    function getSnapshotData() {
+      const directDetails = MASTER_SHOWS.map(s => ({
+        showCode: s.code,
+        buyer: '뉴스1',
+        category: '뉴스1 사용분',
+        qty: NEWS1_DEFAULT_QTY,
+        amount: 0,
+        note: '전회차 뉴스1 기본 배정',
+      }));
+
+      // 단체·기업 12건 (561매, ₩537,500)
+      const groupEntries = [
+        { showCode: '01/07(목) 11:00', buyer: '성민', category: '단체', qty: 230, amount: 0, note: '전관 매진' },
+        { showCode: '01/08(금) 19:30', buyer: '기업은행', category: '단체', qty: 60, amount: 0, note: '사회공헌부' },
+        { showCode: '01/08(금) 19:30', buyer: '아띠어린이집', category: '단체', qty: 13, amount: 170000, note: '어린이집 단체' },
+        { showCode: '01/08(금) 19:30', buyer: '효성', category: '단체', qty: 6, amount: 0, note: '기업 배정' },
+        { showCode: '01/09(토) 11:00', buyer: '효성', category: '단체', qty: 10, amount: 0, note: '기업 배정' },
+        { showCode: '01/09(토) 14:00', buyer: '효성', category: '단체', qty: 14, amount: 0, note: '기업 배정' },
+        { showCode: '01/09(토) 16:30', buyer: '효성', category: '단체', qty: 7, amount: 0, note: '기업 배정' },
+        { showCode: '01/13(수) 11:00', buyer: '유치원(길부국장)', category: '단체', qty: 90, amount: 0, note: '유치원 단체' },
+        { showCode: '01/16(토) 14:00', buyer: '통일문화연구원', category: '단체', qty: 26, amount: 0, note: '기관 단체' },
+        { showCode: '01/17(일) 14:00', buyer: '통일문화연구원', category: '단체', qty: 26, amount: 0, note: '기관 단체' },
+        { showCode: '01/27(수) 11:00', buyer: '은영어린이집', category: '단체', qty: 19, amount: 367500, note: '어린이집 단체' },
+        { showCode: '01/29(금) 19:30', buyer: '기업은행', category: '단체', qty: 60, amount: 0, note: '사회공헌부' },
+      ];
+      groupEntries.forEach(g => directDetails.push(g));
+
+      // 놀티켓 46건 (250매, ₩7,773,500)
+      const nolDetails = [
+        { showCode: '01/06(수) 11:00', tier: '얼리버드 55%', unitPrice: 31500, qty: 8, amount: 252000 },
+        { showCode: '01/06(수) 11:00', tier: '가족 할인(3인+) 45%', unitPrice: 38500, qty: 4, amount: 154000 },
+        { showCode: '01/06(수) 11:00', tier: '뉴스1 시크릿 특가 65%', unitPrice: 24500, qty: 1, amount: 24500 },
+        { showCode: '01/08(금) 19:30', tier: '가족 할인(3인+) 45%', unitPrice: 38500, qty: 3, amount: 115500 },
+        { showCode: '01/08(금) 19:30', tier: '어워즈 노미네이트 55%', unitPrice: 31500, qty: 2, amount: 63000 },
+        { showCode: '01/09(토) 11:00', tier: '얼리버드 55%', unitPrice: 31500, qty: 9, amount: 283500 },
+        { showCode: '01/09(토) 11:00', tier: '가족 할인(3인+) 45%', unitPrice: 38500, qty: 5, amount: 192500 },
+        { showCode: '01/09(토) 11:00', tier: '뉴스1 시크릿 특가 65%', unitPrice: 24500, qty: 14, amount: 343000 },
+        { showCode: '01/09(토) 14:00', tier: '일반 정가', unitPrice: 70000, qty: 1, amount: 70000 },
+        { showCode: '01/09(토) 14:00', tier: '얼리버드 55%', unitPrice: 31500, qty: 2, amount: 63000 },
+        { showCode: '01/09(토) 14:00', tier: '가족 할인(3인+) 45%', unitPrice: 38500, qty: 7, amount: 269500 },
+        { showCode: '01/09(토) 14:00', tier: '뉴스1 시크릿 특가 65%', unitPrice: 24500, qty: 15, amount: 367500 },
+        { showCode: '01/09(토) 16:30', tier: '얼리버드 55%', unitPrice: 31500, qty: 5, amount: 157500 },
+        { showCode: '01/09(토) 16:30', tier: '가족 할인(3인+) 45%', unitPrice: 38500, qty: 8, amount: 308000 },
+        { showCode: '01/09(토) 16:30', tier: '뉴스1 시크릿 특가 65%', unitPrice: 24500, qty: 4, amount: 98000 },
+        { showCode: '01/10(일) 11:00', tier: '얼리버드 55%', unitPrice: 31500, qty: 21, amount: 661500 },
+        { showCode: '01/10(일) 11:00', tier: '강북구 주민 50%', unitPrice: 35000, qty: 2, amount: 70000 },
+        { showCode: '01/10(일) 11:00', tier: '어워즈 노미네이트 55%', unitPrice: 31500, qty: 2, amount: 63000 },
+        { showCode: '01/10(일) 14:00', tier: '얼리버드 55%', unitPrice: 31500, qty: 7, amount: 220500 },
+        { showCode: '01/13(수) 11:00', tier: '얼리버드 55%', unitPrice: 31500, qty: 2, amount: 63000 },
+        { showCode: '01/16(토) 11:00', tier: '얼리버드 55%', unitPrice: 31500, qty: 4, amount: 126000 },
+        { showCode: '01/16(토) 11:00', tier: '뉴스1 시크릿 특가 65%', unitPrice: 24500, qty: 6, amount: 147000 },
+        { showCode: '01/16(토) 14:00', tier: '뉴스1 시크릿 특가 65%', unitPrice: 24500, qty: 15, amount: 367500 },
+        { showCode: '01/16(토) 16:30', tier: '얼리버드 55%', unitPrice: 31500, qty: 4, amount: 126000 },
+        { showCode: '01/17(일) 14:00', tier: '얼리버드 55%', unitPrice: 31500, qty: 6, amount: 189000 },
+        { showCode: '01/20(수) 11:00', tier: '가족 할인(3인+) 45%', unitPrice: 38500, qty: 6, amount: 231000 },
+        { showCode: '01/21(목) 11:00', tier: '얼리버드 55%', unitPrice: 31500, qty: 5, amount: 157500 },
+        { showCode: '01/23(토) 11:00', tier: '얼리버드 55%', unitPrice: 31500, qty: 3, amount: 94500 },
+        { showCode: '01/23(토) 14:00', tier: '뉴스1 시크릿 특가 65%', unitPrice: 24500, qty: 4, amount: 98000 },
+        { showCode: '01/23(토) 16:30', tier: '얼리버드 55%', unitPrice: 31500, qty: 12, amount: 378000 },
+        { showCode: '01/24(일) 14:00', tier: '얼리버드 55%', unitPrice: 31500, qty: 2, amount: 63000 },
+        { showCode: '01/24(일) 14:00', tier: '가족 할인(3인+) 45%', unitPrice: 38500, qty: 3, amount: 115500 },
+        { showCode: '01/24(일) 14:00', tier: '어워즈 노미네이트 55%', unitPrice: 31500, qty: 5, amount: 157500 },
+        { showCode: '01/30(토) 11:00', tier: '뉴스1 시크릿 특가 65%', unitPrice: 24500, qty: 3, amount: 73500 },
+        { showCode: '01/30(토) 14:00', tier: '얼리버드 55%', unitPrice: 31500, qty: 6, amount: 189000 },
+        { showCode: '01/30(토) 16:30', tier: '뉴스1 시크릿 특가 65%', unitPrice: 24500, qty: 4, amount: 98000 },
+        { showCode: '01/31(일) 11:00', tier: '얼리버드 55%', unitPrice: 31500, qty: 9, amount: 283500 },
+        { showCode: '01/31(일) 14:00', tier: '얼리버드 55%', unitPrice: 31500, qty: 13, amount: 409500 },
+        { showCode: '02/03(수) 11:00', tier: '얼리버드 55%', unitPrice: 31500, qty: 3, amount: 94500 },
+        { showCode: '02/03(수) 11:00', tier: '가족 할인(2인) 25%', unitPrice: 52500, qty: 2, amount: 105000 },
+        { showCode: '02/04(목) 11:00', tier: '얼리버드 55%', unitPrice: 31500, qty: 4, amount: 126000 },
+        { showCode: '02/06(토) 11:00', tier: '얼리버드 55%', unitPrice: 31500, qty: 1, amount: 31500 },
+        { showCode: '02/06(토) 14:00', tier: '얼리버드 55%', unitPrice: 31500, qty: 2, amount: 63000 },
+        { showCode: '02/08(월) 11:00', tier: '가족 할인(3인+) 45%', unitPrice: 38500, qty: 3, amount: 115500 },
+        { showCode: '02/08(월) 14:00', tier: '얼리버드 55%', unitPrice: 31500, qty: 2, amount: 63000 },
+        { showCode: '02/09(화) 14:00', tier: '얼리버드 55%', unitPrice: 31500, qty: 1, amount: 31500 },
+      ];
+
+      // 스냅샷의 회차별 집계표도 동일하게 생성
+      const statusMap = {};
+      MASTER_SHOWS.forEach(s => {
+        const dList = directDetails.filter(d => d.showCode === s.code);
+        const nList = nolDetails.filter(n => n.showCode === s.code);
+        statusMap[s.code] = {
+          cap: CAPACITY_PER_SHOW,
+          directQty: dList.reduce((a, b) => a + b.qty, 0),
+          nolQty: nList.reduce((a, b) => a + b.qty, 0),
+          directAmt: dList.reduce((a, b) => a + b.amount, 0),
+          nolAmt: nList.reduce((a, b) => a + b.amount, 0),
+        };
+      });
+
+      return { statusMap, directDetails, nolDetails, source: 'snapshot', updatedAt: '2026-12-23 스냅샷' };
+    }
+
+    // =========================================================================
+    // 3. 상태 관리 및 유틸리티
+    // =========================================================================
+    const state = {
+      calcMode: 'all', // 'all' | 'real'
+      activeTab: 'summary',
+      sheetUrl: DEFAULT_SHEET_URL,
+      autoSyncSec: 30,
+      isSyncing: false,
+      isLive: false,
+      lastSuccessAt: 0,
+      deltaText: '',
+      rawData: getSnapshotData(),
+      shows: [],
+      charts: { weekly: null, tier: null },
+    };
+
+    let autoSyncTimer = null;
+
+    const fmtNum = n => Math.round(n || 0).toLocaleString('ko-KR');
+    const fmtWon = n => '₩' + Math.round(n || 0).toLocaleString('ko-KR');
+    const fmtPct = n => (Number.isFinite(n) ? n.toFixed(1) : '0.0') + '%';
+
+    function escHtml(s) {
+      return String(s ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function normText(s) {
+      return String(s ?? '').replace(/\s+/g, ' ').trim();
+    }
+
+    // 순수 숫자 문자열만 허용 (예: '뉴스1' 같은 문자열이 1로 변환되는 버그 원천 차단)
+    function toNumber(v) {
+      if (typeof v === 'number') return Number.isFinite(v) ? v : 0;
+      const raw = String(v ?? '').trim();
+      if (!raw || raw === '-') return 0;
+      const cleaned = raw.replace(/[₩,\s원매석]/g, '');
+      if (!/^-?\d+(?:\.\d+)?$/.test(cleaned)) return 0;
+      const n = Number(cleaned);
+      return Number.isFinite(n) ? n : 0;
+    }
+
+    function simplifyTier(g) {
+      const s = normText(g);
+      if (!s) return '기타';
+      if (s.includes('얼리버드')) return '얼리버드 55%';
+      if (s.includes('시크릿')) return '뉴스1 시크릿 특가 65%';
+      if (s.includes('노미네이트')) return '어워즈 노미네이트 55%';
+      if (s.includes('세명') || s.includes('3인')) return '가족 할인(3인+) 45%';
+      if (s.includes('둘이서') || s.includes('2인')) return '가족 할인(2인) 25%';
+      if (s.includes('강북구')) return '강북구 주민 50%';
+      if (s.includes('일반')) return '일반 정가';
+      return s;
+    }
+
+    function extractSheetId(urlOrId) {
+      if (!urlOrId) return null;
+      const trimmed = String(urlOrId).trim();
+      const match = trimmed.match(/\/d\/([a-zA-Z0-9_-]{20,})/);
+      if (match) return match[1];
+      if (/^[a-zA-Z0-9_-]{20,}$/.test(trimmed)) return trimmed;
+      return null;
+    }
+
+    function normalizeShowCode(raw) {
+      if (!raw) return '';
+      const str = normText(raw);
+      const exact = MASTER_SHOWS.find(s => s.code === str);
+      if (exact) return exact.code;
+      const m = str.match(/(\d{1,2})[./-](\d{1,2}).*?(\d{1,2}):(\d{2})/);
+      if (m) {
+        const mm = m[1].padStart(2, '0');
+        const dd = m[2].padStart(2, '0');
+        const hh = m[3].padStart(2, '0');
+        const mi = m[4];
+        const found = MASTER_SHOWS.find(s => s.date.endsWith(`${mm}-${dd}`) && s.time === `${hh}:${mi}`);
+        if (found) return found.code;
+      }
+      return '';
+    }
+
+    // 정확 일치(===) 우선 헤더 매칭
+    function findColExact(headers, candidates, fallbackIdx = -1) {
+      const clean = headers.map(normText);
+      for (const c of candidates) {
+        const idx = clean.findIndex(h => h === c);
+        if (idx !== -1) return idx;
+      }
+      for (const c of candidates) {
+        const hits = clean.reduce((acc, h, idx) => (h.includes(c) ? [...acc, idx] : acc), []);
+        if (hits.length === 1) return hits[0];
+      }
+      return fallbackIdx;
+    }
+
+    // =========================================================================
+    // 4. Google Sheets 실시간 로더 (1차 CSV fetch -> 2차 JSONP 폴백)
+    // =========================================================================
+    function parseCsv(text) {
+      const rows = [];
+      let row = [];
+      let cur = '';
+      let inQuotes = false;
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        const next = text[i + 1];
+        if (inQuotes) {
+          if (ch === '"' && next === '"') {
+            cur += '"';
+            i++;
+          } else if (ch === '"') {
+            inQuotes = false;
+          } else {
+            cur += ch;
+          }
+        } else {
+          if (ch === '"') {
+            inQuotes = true;
+          } else if (ch === ',') {
+            row.push(cur);
+            cur = '';
+          } else if (ch === '\r' && next === '\n') {
+            row.push(cur);
+            rows.push(row);
+            row = [];
+            cur = '';
+            i++;
+          } else if (ch === '\n' || ch === '\r') {
+            row.push(cur);
+            rows.push(row);
+            row = [];
+            cur = '';
+          } else {
+            cur += ch;
+          }
+        }
+      }
+      if (cur.length > 0 || row.length > 0) {
+        row.push(cur);
+        rows.push(row);
+      }
+      return rows;
+    }
+
+    async function fetchSheetCsvRows(sheetId, spec, timeoutMs = 8000) {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+      try {
+        const url = `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(spec.name)}&range=${encodeURIComponent(spec.range)}&headers=1&_=${Date.now()}`;
+        const res = await fetch(url, { cache: 'no-store', signal: ctrl.signal });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const text = await res.text();
+        if (!text || text.trim().startsWith('<')) throw new Error('권한 오류 또는 HTML 응답');
+        return parseCsv(text);
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    let jsonpSeq = 0;
+    function fetchSheetJsonpRows(sheetId, spec, timeoutMs = 8000) {
+      return new Promise((resolve, reject) => {
+        const cbName = 'gvizCb_' + (++jsonpSeq) + '_' + Date.now();
+        const script = document.createElement('script');
+        let settled = false;
+
+        const cleanup = () => {
+          clearTimeout(timer);
+          if (script.parentNode) script.parentNode.removeChild(script);
+          try { delete window[cbName]; } catch (e) { window[cbName] = undefined; }
+        };
+
+        const timer = setTimeout(() => {
+          if (!settled) {
+            settled = true;
+            cleanup();
+            reject(new Error('응답 시간 초과'));
+          }
+        }, timeoutMs);
+
+        window[cbName] = (resp) => {
+          if (settled) return;
+          settled = true;
+          cleanup();
+          if (!resp || resp.status === 'error' || !resp.table) {
+            reject(new Error('시트 접근 권한 없음 또는 오류'));
+            return;
+          }
+          const cols = resp.table.cols || [];
+          const headers = cols.map(c => normText(c && c.label ? c.label : ''));
+          const dataRows = (resp.table.rows || []).map(r => {
+            const cells = r.c || [];
+            return cols.map((_, idx) => {
+              const cell = cells[idx];
+              if (!cell) return '';
+              if (cell.f !== null && cell.f !== undefined && cell.f !== '') return String(cell.f).trim();
+              if (cell.v !== null && cell.v !== undefined) return String(cell.v).trim();
+              return '';
+            });
+          });
+          resolve([headers, ...dataRows]);
+        };
+
+        script.onerror = () => {
+          if (settled) return;
+          settled = true;
+          cleanup();
+          reject(new Error('네트워크 오류 또는 비공개 시트'));
+        };
+
+        script.src = `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?sheet=${encodeURIComponent(spec.name)}&range=${encodeURIComponent(spec.range)}&headers=1&tqx=out:json;responseHandler:${cbName}&_=${Date.now()}`;
+        document.head.appendChild(script);
+      });
+    }
+
+    async function fetchSheetRows(sheetId, spec) {
+      try {
+        const rows = await fetchSheetCsvRows(sheetId, spec);
+        if (rows.length > 0) return rows;
+      } catch (e) {
+        // file:// 또는 CORS 차단 시 JSONP 폴백
+      }
+      return await fetchSheetJsonpRows(sheetId, spec);
+    }
+
+    function parseLiveSheets(statusRows, detailRows, nolRows) {
+      // 1) 일자·회차별 현황 (단일 기준 Source of Truth)
+      const statusMap = {};
+      if (statusRows && statusRows.length >= 2) {
+        const h = statusRows[0];
+        const iCode = findColExact(h, ['회차코드'], 6);
+        const iCap  = findColExact(h, ['티켓 총량'], 7);
+        const iDirQ = findColExact(h, ['단체·직접 수량'], 14);
+        const iNolQ = findColExact(h, ['놀티켓 수량'], 15);
+        const iDirA = findColExact(h, ['단체·직접 금액'], 16);
+        const iNolA = findColExact(h, ['놀티켓 금액'], 17);
+
+        for (let r = 1; r < statusRows.length; r++) {
+          const row = statusRows[r];
+          const code = normalizeShowCode(row[iCode]);
+          if (!code) continue;
+          statusMap[code] = {
+            cap: toNumber(row[iCap]) || CAPACITY_PER_SHOW,
+            directQty: iDirQ >= 0 ? toNumber(row[iDirQ]) : 0,
+            nolQty: iNolQ >= 0 ? toNumber(row[iNolQ]) : 0,
+            directAmt: iDirA >= 0 ? toNumber(row[iDirA]) : 0,
+            nolAmt: iNolA >= 0 ? toNumber(row[iNolA]) : 0,
+          };
+        }
+      }
+
+      if (Object.keys(statusMap).length === 0) {
+        throw new Error('일자·회차별 현황 시트에서 회차 데이터를 찾지 못했습니다.');
+      }
+
+      // 2) 예매 상세 파싱 (정확 일치 헤더: B6:J1000)
+      const directDetails = [];
+      if (detailRows && detailRows.length >= 2) {
+        const h = detailRows[0];
+        const iCode  = findColExact(h, ['회차선택'], 1);
+        const iBuyer = findColExact(h, ['구매자'], 4);
+        const iCat   = findColExact(h, ['예매구분'], 5);
+        const iQty   = findColExact(h, ['티켓 수량'], 6);
+        const iAmt   = findColExact(h, ['금액'], 7);
+        const iNote  = findColExact(h, ['비고'], 8);
+
+        for (let r = 1; r < detailRows.length; r++) {
+          const row = detailRows[r];
+          const showCode = normalizeShowCode(row[iCode]);
+          const qty = toNumber(row[iQty]);
+          if (!showCode || qty === 0) continue;
+          directDetails.push({
+            showCode,
+            buyer: normText(row[iBuyer]) || '(미기재)',
+            category: normText(row[iCat]) || '기타',
+            qty,
+            amount: iAmt >= 0 ? toNumber(row[iAmt]) : 0,
+            note: iNote >= 0 ? normText(row[iNote]) : '',
+          });
+        }
+      }
+
+      // 3) 놀티켓 판매현황 파싱 (A1:P2000)
+      const nolDetails = [];
+      if (nolRows && nolRows.length >= 2) {
+        const h = nolRows[0];
+        const iDate  = findColExact(h, ['이용(관람)일'], 2);
+        const iTime  = findColExact(h, ['회차(시간)'], 3);
+        const iTier  = findColExact(h, ['가격등급'], 9);
+        const iUnit  = findColExact(h, ['금액'], 10);
+        const iQty   = findColExact(h, ['판매매수(집계)', '판매매수'], 11);
+        const iAmt   = findColExact(h, ['판매금액(집계)', '판매금액'], 12);
+        const iCode  = findColExact(h, ['회차코드(자동)', '회차코드'], 13);
+
+        for (let r = 1; r < nolRows.length; r++) {
+          const row = nolRows[r];
+          let showCode = iCode >= 0 ? normalizeShowCode(row[iCode]) : '';
+          if (!showCode && iDate >= 0 && iTime >= 0) {
+            showCode = normalizeShowCode(`${row[iDate]} ${row[iTime]}`);
+          }
+          const qty = toNumber(row[iQty]);
+          if (!showCode || qty === 0) continue;
+          const amount = iAmt >= 0 ? toNumber(row[iAmt]) : 0;
+          const unitPrice = iUnit >= 0 ? toNumber(row[iUnit]) : (qty ? Math.round(amount / qty) : 0);
+          nolDetails.push({
+            showCode,
+            tier: simplifyTier(row[iTier]),
+            unitPrice,
+            qty,
+            amount,
+          });
+        }
+      }
+
+      const now = new Date();
+      const pad = n => String(n).padStart(2, '0');
+      const updatedAt = `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())} 실시간`;
+
+      return { statusMap, directDetails, nolDetails, source: 'live', updatedAt };
+    }
+
+    async function loadData(isManual = false) {
+      if (state.isSyncing) return;
+      const sheetId = extractSheetId(state.sheetUrl);
+      const btn = document.getElementById('btnRefresh');
+      const icon = document.getElementById('refreshIcon');
+
+      if (!sheetId) {
+        state.rawData = getSnapshotData();
+        state.isLive = false;
+        showNotice('유효한 Google 스프레드시트 URL이 설정되지 않아 내장 스냅샷(2026-12-23 기준)을 표시 중입니다.');
+        setSyncUI('snapshot');
+        processAndRender();
+        return;
+      }
+
+      state.isSyncing = true;
+      if (btn) btn.disabled = true;
+      if (icon) icon.classList.add('animate-spin');
+      setSyncUI('loading');
+
+      try {
+        const [statusRows, detailRows, nolRows] = await Promise.all([
+          fetchSheetRows(sheetId, SHEET_SPECS.status),
+          fetchSheetRows(sheetId, SHEET_SPECS.details),
+          fetchSheetRows(sheetId, SHEET_SPECS.nol),
+        ]);
+
+        const liveData = parseLiveSheets(statusRows, detailRows, nolRows);
+        state.rawData = liveData;
+        state.isLive = true;
+        state.lastSuccessAt = Date.now();
+        hideNotice();
+        processAndRender();
+        setSyncUI('live');
+      } catch (err) {
+        if (!state.isLive) {
+          state.rawData = getSnapshotData();
+          processAndRender();
+          setSyncUI('snapshot');
+        } else {
+          setSyncUI('retry');
+        }
+        showNotice('Google 시트 실시간 연결에 실패해 스냅샷을 표시 중입니다. 시트 공유 권한을 [링크가 있는 모든 사용자: 뷰어]로 설정한 뒤 새로고침해 주세요.');
+      } finally {
+        state.isSyncing = false;
+        if (btn) btn.disabled = false;
+        if (icon) icon.classList.remove('animate-spin');
+      }
+    }
+
+    function setSyncUI(status) {
+      const dot = document.getElementById('syncDot');
+      const lbl = document.getElementById('syncLabel');
+      if (status === 'loading') {
+        dot.className = 'w-2 h-2 rounded-full bg-sky-400 animate-pulse shrink-0';
+        lbl.textContent = '동기화 중...';
+      } else if (status === 'live') {
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-400 shrink-0';
+        const deltaHtml = state.deltaText ? ` <span class="text-emerald-300 font-bold">${escHtml(state.deltaText)}</span>` : '';
+        lbl.innerHTML = `${escHtml(state.rawData.updatedAt)}${deltaHtml}`;
+      } else if (status === 'retry') {
+        dot.className = 'w-2 h-2 rounded-full bg-amber-400 shrink-0';
+        lbl.textContent = `${state.rawData.updatedAt} (재연결 대기)`;
+      } else {
+        dot.className = 'w-2 h-2 rounded-full bg-amber-400 shrink-0';
+        lbl.textContent = '스냅샷 (12/23)';
+      }
+    }
+
+    function showNotice(msg) {
+      document.getElementById('noticeText').textContent = msg;
+      document.getElementById('noticeBanner').classList.remove('hidden');
+    }
+    function hideNotice() {
+      document.getElementById('noticeBanner').classList.add('hidden');
+    }
+
+    // =========================================================================
+    // 5. 데이터 가공 엔진 (일자·회차별 현황 단일 기준 + 뉴스1 무상 배정 분리)
+    // =========================================================================
+    function isNews1FreeAlloc(d) {
+      return (d.buyer === '뉴스1' || d.category === '뉴스1 사용분') && d.amount === 0;
+    }
+
+    function buildProcessedShows() {
+      const { statusMap, directDetails, nolDetails } = state.rawData;
+      return MASTER_SHOWS.map(s => {
+        const st = statusMap[s.code];
+        const dList = directDetails.filter(d => d.showCode === s.code);
+        const nList = nolDetails.filter(n => n.showCode === s.code);
+
+        const news1Qty = dList.filter(isNews1FreeAlloc).reduce((a, b) => a + b.qty, 0);
+        const groupList = dList.filter(d => !isNews1FreeAlloc(d));
+        const detailDirectQty = dList.reduce((a, b) => a + b.qty, 0);
+        const detailDirectAmt = dList.reduce((a, b) => a + b.amount, 0);
+        const paidGroupQty = groupList.filter(d => d.amount > 0).reduce((a, b) => a + b.qty, 0);
+
+        const nolListQty = nList.reduce((a, b) => a + b.qty, 0);
+        const nolListAmt = nList.reduce((a, b) => a + b.amount, 0);
+
+        // 단일 진실 원천: 일자·회차별 현황 집계값 우선 사용
+        const cap = st ? st.cap : CAPACITY_PER_SHOW;
+        const directQty = st ? st.directQty : detailDirectQty;
+        const nolQty = st ? st.nolQty : nolListQty;
+        const directAmt = st ? st.directAmt : detailDirectAmt;
+        const nolAmt = st ? st.nolAmt : nolListAmt;
+
+        const groupQty = Math.max(0, directQty - news1Qty);
+        const totalAllQty = directQty + nolQty;
+        const totalRealQty = groupQty + nolQty;
+        const totalAmt = directAmt + nolAmt;
+
+        const capAll = cap;
+        const capReal = Math.max(0, cap - news1Qty);
+        const remain = Math.max(0, capAll - totalAllQty);
+
+        const activeQty = state.calcMode === 'all' ? totalAllQty : totalRealQty;
+        const activeCap = state.calcMode === 'all' ? capAll : capReal;
+        const rate = activeCap > 0 ? (activeQty / activeCap) * 100 : 0;
+
+        let status = '판매중';
+        if (totalAllQty >= capAll) status = '매진';
+        else if (totalRealQty === 0) status = '기본배정';
+
+        return {
+          ...s,
+          cap: capAll,
+          news1Qty,
+          groupQty,
+          groupAmt: directAmt,
+          paidGroupQty,
+          nolQty,
+          nolAmt,
+          totalAllQty,
+          totalRealQty,
+          totalAmt,
+          activeQty,
+          activeCap,
+          remain,
+          rate,
+          status,
+          directList: dList,
+          groupList,
+          nolList: nList,
+        };
+      });
+    }
+
+    // =========================================================================
+    // 6. 전체 화면 렌더링
+    // =========================================================================
+    function updateDDay() {
+      const today = new Date();
+      const todayZero = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+      const openDate = new Date(2027, 0, 6);
+      const diffDays = Math.round((openDate - todayZero) / 86400000);
+      const badge = document.getElementById('dDayBadge');
+      if (diffDays > 0) badge.textContent = `개막 D-${diffDays}`;
+      else if (diffDays === 0) badge.textContent = '오늘 개막!';
+      else badge.textContent = `공연 ${Math.abs(diffDays) + 1}일차`;
+    }
+
+    function processAndRender() {
+      state.shows = buildProcessedShows();
+
+      // 직전 실시간 조회 대비 변동분 계산
+      if (state.isLive) {
+        const curUsed = state.shows.reduce((a, s) => a + s.totalAllQty, 0);
+        try {
+          const prevRaw = localStorage.getItem(STORAGE_KEY_PREV);
+          if (prevRaw) {
+            const prev = JSON.parse(prevRaw);
+            const diff = curUsed - Number(prev.used || 0);
+            state.deltaText = diff !== 0 ? `${diff > 0 ? '+' : ''}${fmtNum(diff)}매` : '';
+          }
+          localStorage.setItem(STORAGE_KEY_PREV, JSON.stringify({ used: curUsed, ts: Date.now() }));
+        } catch (e) {}
+      } else {
+        state.deltaText = '';
+      }
+
+      document.getElementById('lastUpdatedText').textContent = `기준: ${state.rawData.updatedAt}`;
+      renderKPIsAndBar();
+      renderSummaryTab();
+      renderCalendarTab();
+      renderShowsTab();
+      renderAnalysisTab();
+    }
+
+    function renderKPIsAndBar() {
+      const shows = state.shows;
+      const isAll = state.calcMode === 'all';
+
+      const sumCap = shows.reduce((a, s) => a + s.cap, 0);
+      const sumNolQty = shows.reduce((a, s) => a + s.nolQty, 0);
+      const sumNolAmt = shows.reduce((a, s) => a + s.nolAmt, 0);
+      const sumGroupQty = shows.reduce((a, s) => a + s.groupQty, 0);
+      const sumGroupAmt = shows.reduce((a, s) => a + s.groupAmt, 0);
+      const sumPaidGroupQty = shows.reduce((a, s) => a + s.paidGroupQty, 0);
+      const sumNews1Qty = shows.reduce((a, s) => a + s.news1Qty, 0);
+      const sumRemain = shows.reduce((a, s) => a + s.remain, 0);
+
+      const activeQty = isAll ? (sumNolQty + sumGroupQty + sumNews1Qty) : (sumNolQty + sumGroupQty);
+      const activeCap = isAll ? sumCap : Math.max(0, sumCap - sumNews1Qty);
+      const activeRate = activeCap > 0 ? (activeQty / activeCap) * 100 : 0;
+      const totalAmt = sumNolAmt + sumGroupAmt;
+
+      const totalPaidQty = sumNolQty + sumPaidGroupQty;
+      const avgPaidPrice = totalPaidQty > 0 ? totalAmt / totalPaidQty : 0;
+      const avgNolPrice = sumNolQty > 0 ? sumNolAmt / sumNolQty : 0;
+      const nolActiveShows = shows.filter(s => s.nolQty > 0).length;
+      const soldoutShows = shows.filter(s => s.status === '매진').length;
+      const groupCount = state.rawData.directDetails.filter(d => !isNews1FreeAlloc(d)).length;
+
+      document.getElementById('kpi1Title').textContent = isAll ? '누적 판매·점유' : '실판매 누적 (뉴스1 제외)';
+      document.getElementById('kpi1Main').textContent = fmtNum(activeQty);
+      document.getElementById('kpi1RateBadge').textContent = fmtPct(activeRate);
+      document.getElementById('kpi1Bar').style.width = `${Math.min(100, activeRate)}%`;
+      document.getElementById('kpi1Sub').textContent = `기준 ${fmtNum(activeCap)}석 · 회당 평균 ${(activeQty / shows.length).toFixed(1)}매`;
+
+      document.getElementById('kpi2Main').textContent = fmtWon(totalAmt);
+      document.getElementById('kpi2Unit').textContent = `유료기재 객단가 ${fmtWon(avgPaidPrice)}`;
+      document.getElementById('kpi2Sub').textContent = `놀티켓 ${fmtWon(sumNolAmt)} · 단체 ${fmtWon(sumGroupAmt)}`;
+
+      document.getElementById('kpi3Main').textContent = fmtNum(sumNolQty);
+      document.getElementById('kpi3Unit').textContent = `평균 단가 ${fmtWon(avgNolPrice)}`;
+      document.getElementById('kpi3Sub').textContent = `판매 발생 ${nolActiveShows} / ${shows.length}회차`;
+
+      document.getElementById('kpi4Main').textContent = fmtNum(sumRemain);
+      document.getElementById('kpi4SoldoutBadge').textContent = `매진 ${soldoutShows}회`;
+      document.getElementById('kpi4Group').textContent = `단체·기업 ${fmtNum(sumGroupQty)}매 (${groupCount}건)`;
+      document.getElementById('kpi4Sub').textContent = `뉴스1 기본 배정 ${fmtNum(sumNews1Qty)}매`;
+
+      document.getElementById('barTotalCaption').textContent = isAll
+        ? `총 ${fmtNum(activeCap)}석 (${shows.length}회 × 274석)`
+        : `실판매 기준 ${fmtNum(activeCap)}석 (뉴스1 ${fmtNum(sumNews1Qty)}석 제외)`;
+
+      const pctNol = activeCap ? (sumNolQty / activeCap) * 100 : 0;
+      const pctGroup = activeCap ? (sumGroupQty / activeCap) * 100 : 0;
+      const pctNews1 = isAll && activeCap ? (sumNews1Qty / activeCap) * 100 : 0;
+      const pctRemain = activeCap ? (sumRemain / activeCap) * 100 : 0;
+
+      document.getElementById('segNol').style.width = `${pctNol}%`;
+      document.getElementById('segGroup').style.width = `${pctGroup}%`;
+      document.getElementById('segNews1').style.width = `${pctNews1}%`;
+      document.getElementById('segRemain').style.width = `${pctRemain}%`;
+
+      document.getElementById('legNol').textContent = `${fmtNum(sumNolQty)}매 (${fmtPct(pctNol)})`;
+      document.getElementById('legGroup').textContent = `${fmtNum(sumGroupQty)}매 (${fmtPct(pctGroup)})`;
+      document.getElementById('legNews1').textContent = isAll
+        ? `${fmtNum(sumNews1Qty)}매 (${fmtPct(pctNews1)})`
+        : `${fmtNum(sumNews1Qty)}매 (제외)`;
+      document.getElementById('legNews1Box').style.opacity = isAll ? '1' : '0.45';
+      document.getElementById('legRemain').textContent = `${fmtNum(sumRemain)}석 (${fmtPct(pctRemain)})`;
+    }
+
+    // =========================================================================
+    // 7. TAB 1: 요약 브리핑
+    // =========================================================================
+    function renderSummaryTab() {
+      const isAll = state.calcMode === 'all';
+
+      const weeks = [1, 2, 3, 4, 5].map(w => {
+        const list = state.shows.filter(s => s.week === w);
+        const nol = list.reduce((a, s) => a + s.nolQty, 0);
+        const grp = list.reduce((a, s) => a + s.groupQty, 0);
+        const n1 = list.reduce((a, s) => a + s.news1Qty, 0);
+        const cap = list.reduce((a, s) => a + s.activeCap, 0);
+        const tot = isAll ? (nol + grp + n1) : (nol + grp);
+        const amt = list.reduce((a, s) => a + s.totalAmt, 0);
+        return { week: w, label: WEEK_LABELS[w], count: list.length, cap, nol, grp, n1, tot, rate: cap ? (tot / cap) * 100 : 0, amt };
+      });
+
+      document.getElementById('weeklyTableBody').innerHTML = weeks.map(w => `
+        <tr data-week="${w}" class="touch-target hover:bg-indigoExec-soft/40 cursor-pointer transition">
+          <td class="px-4 py-3 font-semibold text-slate-800 whitespace-nowrap">${escHtml(w.label)} <span class="text-indigoExec text-xs">〉</span></td>
+          <td class="px-3 py-3 text-right text-slate-600">${w.count}회</td>
+          <td class="px-3 py-3 text-right text-slate-600">${fmtNum(w.cap)}</td>
+          <td class="px-3 py-3 text-right font-semibold text-emeraldExec">${fmtNum(w.nol)}</td>
+          <td class="px-3 py-3 text-right font-semibold text-indigoExec">${fmtNum(w.grp)}</td>
+          <td class="px-3 py-3 text-right ${isAll ? 'text-gold font-medium' : 'text-slate-300 line-through'}">${fmtNum(w.n1)}</td>
+          <td class="px-3 py-3 text-right font-bold text-navy">${fmtNum(w.tot)}</td>
+          <td class="px-3 py-3 text-right font-bold ${w.rate >= 30 ? 'text-indigoExec' : 'text-slate-700'}">${fmtPct(w.rate)}</td>
+          <td class="px-4 py-3 text-right font-semibold text-slate-800">${fmtWon(w.amt)}</td>
+        </tr>
+      `).join('');
+
+      const wCtx = document.getElementById('weeklyChart').getContext('2d');
+      if (state.charts.weekly) state.charts.weekly.destroy();
+      const datasets = [
+        { label: '놀티켓 유료', data: weeks.map(w => w.nol), backgroundColor: '#0E8A5F', borderRadius: 4 },
+        { label: '단체·기업', data: weeks.map(w => w.grp), backgroundColor: '#3366CC', borderRadius: 4 },
+      ];
+      if (isAll) {
+        datasets.push({ label: '뉴스1 배정', data: weeks.map(w => w.n1), backgroundColor: '#C88A1E', borderRadius: 4 });
+      }
+      state.charts.weekly = new Chart(wCtx, {
+        type: 'bar',
+        data: { labels: weeks.map(w => `${w.week}주차`), datasets },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: 'bottom', labels: { boxWidth: 12, font: { family: 'Pretendard', size: 12 } } },
+            tooltip: { callbacks: { label: ctx => `${ctx.dataset.label}: ${fmtNum(ctx.parsed.y)}매` } },
+          },
+          scales: {
+            x: { stacked: true, grid: { display: false } },
+            y: { stacked: true, beginAtZero: true, grid: { color: '#F1F5F9' } },
+          },
+        },
+      });
+
+      const tierMap = {};
+      state.rawData.nolDetails.forEach(n => {
+        if (!tierMap[n.tier]) tierMap[n.tier] = { qty: 0, amt: 0 };
+        tierMap[n.tier].qty += n.qty;
+        tierMap[n.tier].amt += n.amount;
+      });
+      const tierEntries = Object.entries(tierMap).sort((a, b) => b[1].qty - a[1].qty);
+      const totalNolQty = tierEntries.reduce((a, [, v]) => a + v.qty, 0);
+      document.getElementById('tierChartSub').textContent = `온라인 유료 판매 기준 (${fmtNum(totalNolQty)}매)`;
+
+      const tCtx = document.getElementById('tierChart').getContext('2d');
+      if (state.charts.tier) state.charts.tier.destroy();
+      const palette = ['#13294B', '#0E8A5F', '#3366CC', '#C88A1E', '#6366F1', '#EC4899', '#64748B'];
+      state.charts.tier = new Chart(tCtx, {
+        type: 'doughnut',
+        data: {
+          labels: tierEntries.map(([k]) => k),
+          datasets: [{
+            data: tierEntries.map(([, v]) => v.qty),
+            backgroundColor: palette.slice(0, tierEntries.length),
+            borderWidth: 2,
+            borderColor: '#FFFFFF',
+          }],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '60%',
+          plugins: {
+            legend: { position: 'right', labels: { boxWidth: 10, font: { family: 'Pretendard', size: 11 } } },
+            tooltip: { callbacks: { label: ctx => `${ctx.label}: ${fmtNum(ctx.parsed)}매` } },
+          },
+        },
+      });
+
+      const dayTypes = ['평일', '주말·공휴일'].map(dt => {
+        const list = state.shows.filter(s => s.dayType === dt);
+        const qty = list.reduce((a, s) => a + s.activeQty, 0);
+        const cap = list.reduce((a, s) => a + s.activeCap, 0);
+        const amt = list.reduce((a, s) => a + s.totalAmt, 0);
+        return { dt, count: list.length, qty, rate: cap ? (qty / cap) * 100 : 0, avg: list.length ? qty / list.length : 0, amt };
+      });
+      document.getElementById('dayTypeTableBody').innerHTML = dayTypes.map(d => `
+        <tr data-cat="${escHtml(d.dt)}" class="touch-target hover:bg-indigoExec-soft/40 cursor-pointer transition">
+          <td class="px-4 py-3.5 font-bold text-slate-800">${escHtml(d.dt)} <span class="text-indigoExec text-xs">〉</span></td>
+          <td class="px-3 py-3.5 text-right text-slate-600">${d.count}회</td>
+          <td class="px-3 py-3.5 text-right font-bold text-navy">${fmtNum(d.qty)}매</td>
+          <td class="px-3 py-3.5 text-right font-bold text-indigoExec">${fmtPct(d.rate)}</td>
+          <td class="px-3 py-3.5 text-right text-slate-700">${d.avg.toFixed(1)}매</td>
+          <td class="px-4 py-3.5 text-right font-semibold text-slate-800">${fmtWon(d.amt)}</td>
+        </tr>
+      `).join('');
+
+      const top5 = [...state.shows].sort((a, b) => b.rate - a.rate || b.totalAmt - a.totalAmt).slice(0, 5);
+      document.getElementById('top5List').innerHTML = top5.map((s, idx) => `
+        <button data-code="${escHtml(s.code)}"
+          class="touch-target w-full px-4 sm:px-5 py-3 flex items-center justify-between gap-3 hover:bg-indigoExec-soft/40 active:bg-slate-100 transition text-left">
+          <div class="flex items-center gap-3 min-w-0">
+            <span class="w-6 h-6 rounded-full flex items-center justify-center text-xs font-extrabold shrink-0 ${idx === 0 ? 'bg-gold text-white' : 'bg-slate-100 text-navy'}">
+              ${idx + 1}
+            </span>
+            <div class="min-w-0">
+              <div class="text-xs sm:text-sm font-bold text-slate-800 flex items-center gap-1.5">
+                <span>${escHtml(s.code)}</span>
+                ${s.status === '매진' ? '<span class="px-1.5 py-0.5 text-[10px] rounded bg-rose-100 text-rose-700 font-bold">매진</span>' : ''}
+                <span class="text-[11px] font-semibold text-indigoExec">상세 〉</span>
+              </div>
+              <div class="text-[11px] text-slate-500 tabular-nums truncate">
+                놀티켓 ${s.nolQty} · 단체 ${s.groupQty}${isAll ? ` · 뉴스1 ${s.news1Qty}` : ''}
+              </div>
+            </div>
+          </div>
+          <div class="text-right shrink-0 tabular-nums">
+            <div class="text-sm font-extrabold text-navy">${fmtPct(s.rate)}</div>
+            <div class="text-[11px] text-slate-500">${fmtNum(s.activeQty)} / ${fmtNum(s.activeCap)}</div>
+          </div>
+        </button>
+      `).join('');
+    }
+
+    // =========================================================================
+    // 8. TAB 2: 캘린더 히트맵
+    // =========================================================================
+    function renderCalendarTab() {
+      const grid = document.getElementById('calendarGrid');
+      const start = new Date(2027, 0, 3);
+      const end = new Date(2027, 1, 9);
+      const specialLabels = {
+        '2027-01-03': '무대 셋업',
+        '2027-01-04': '무대 셋업',
+        '2027-01-05': '무대 셋업',
+        '2027-02-05': '휴관',
+        '2027-02-06': '설날 연휴',
+        '2027-02-07': '설날(휴관)',
+        '2027-02-08': '설날 연휴',
+        '2027-02-09': '설 대체휴일',
+      };
+
+      const cells = [];
+      for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        const iso = `${y}-${m}-${day}`;
+        const dow = d.getDay();
+        const dayShows = state.shows.filter(s => s.date === iso);
+        const dateLabel = `${d.getMonth() + 1}/${d.getDate()}`;
+        const sp = specialLabels[iso] || '';
+
+        if (dayShows.length === 0) {
+          cells.push(`
+            <div class="min-h-[68px] sm:min-h-[84px] rounded-xl p-1.5 sm:p-2 bg-slate-100/80 border border-slate-200/70 flex flex-col justify-between">
+              <div class="text-[11px] sm:text-xs font-bold ${dow === 0 ? 'text-rose-400' : dow === 6 ? 'text-blue-400' : 'text-slate-400'}">${dateLabel}</div>
+              <div class="text-[10px] sm:text-[11px] font-medium text-slate-400 text-center">${escHtml(sp || '휴관')}</div>
+            </div>
+          `);
+        } else {
+          const sumQty = dayShows.reduce((a, s) => a + s.activeQty, 0);
+          const sumCap = dayShows.reduce((a, s) => a + s.activeCap, 0);
+          const rate = sumCap ? (sumQty / sumCap) * 100 : 0;
+          const hasSoldout = dayShows.some(s => s.status === '매진');
+
+          let colorCls = 'bg-emerald-50 border-emerald-200 text-emerald-950 hover:bg-emerald-100';
+          if (hasSoldout || rate >= 70) colorCls = 'bg-amber-200/80 border-amber-400 text-amber-950 hover:bg-amber-300/80';
+          else if (rate >= 40) colorCls = 'bg-indigo-100 border-indigo-300 text-indigo-950 hover:bg-indigo-200/80';
+          else if (rate >= 20) colorCls = 'bg-emerald-200/60 border-emerald-300 text-emerald-950 hover:bg-emerald-200';
+
+          cells.push(`
+            <button data-date="${iso}"
+              class="touch-target min-h-[68px] sm:min-h-[84px] rounded-xl p-1.5 sm:p-2 border transition text-left flex flex-col justify-between ${colorCls}">
+              <div class="flex items-center justify-between gap-1 w-full">
+                <span class="text-[11px] sm:text-xs font-extrabold ${dow === 0 ? 'text-rose-600' : dow === 6 ? 'text-blue-700' : ''}">${dateLabel}</span>
+                <span class="text-[10px] font-semibold opacity-75">${dayShows.length}회</span>
+              </div>
+              ${sp ? `<div class="text-[9px] sm:text-[10px] font-bold text-rose-600 truncate">${escHtml(sp)}</div>` : ''}
+              <div class="mt-auto pt-1">
+                <div class="text-xs sm:text-sm font-extrabold tabular-nums">${fmtPct(rate)}</div>
+                <div class="text-[10px] opacity-80 tabular-nums hidden sm:block">${fmtNum(sumQty)}매</div>
+              </div>
+            </button>
+          `);
+        }
+      }
+      grid.innerHTML = cells.join('');
+    }
+
+    // =========================================================================
+    // 9. TAB 3: 회차별 상세 (40회)
+    // =========================================================================
+    function renderShowsTab() {
+      const wVal = document.getElementById('filterWeek').value;
+      const dtVal = document.getElementById('filterDayType').value;
+      const sortVal = document.getElementById('filterSort').value;
+      const q = document.getElementById('filterSearch').value.trim().toLowerCase();
+      const isAll = state.calcMode === 'all';
+
+      let list = state.shows.filter(s => {
+        if (wVal !== 'all' && String(s.week) !== wVal) return false;
+        if (dtVal !== 'all' && s.dayType !== dtVal) return false;
+        if (q) {
+          const buyers = s.directList.map(d => d.buyer).join(' ').toLowerCase();
+          const tiers = s.nolList.map(n => n.tier).join(' ').toLowerCase();
+          if (!s.code.toLowerCase().includes(q) && !buyers.includes(q) && !tiers.includes(q)) return false;
+        }
+        return true;
+      });
+
+      if (sortVal === 'rateDesc') list.sort((a, b) => b.rate - a.rate || b.totalAmt - a.totalAmt);
+      else if (sortVal === 'rateAsc') list.sort((a, b) => a.rate - b.rate || a.num - b.num);
+      else if (sortVal === 'revDesc') list.sort((a, b) => b.totalAmt - a.totalAmt || a.num - b.num);
+      else if (sortVal === 'remainAsc') list.sort((a, b) => a.remain - b.remain || a.num - b.num);
+      else list.sort((a, b) => a.num - b.num);
+
+      const statusBadge = st => {
+        if (st === '매진') return '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-700">매진</span>';
+        if (st === '판매중') return '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emeraldExec-soft text-emeraldExec">판매중</span>';
+        return '<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-500">기본배정</span>';
+      };
+
+      const tbody = document.getElementById('showsTableBody');
+      if (list.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="10" class="px-4 py-8 text-center text-slate-400">조건에 맞는 회차가 없습니다.</td></tr>';
+      } else {
+        tbody.innerHTML = list.map(s => `
+          <tr data-code="${escHtml(s.code)}" class="touch-target hover:bg-indigoExec-soft/40 cursor-pointer transition">
+            <td class="px-4 py-3 font-bold text-slate-800 whitespace-nowrap">${escHtml(s.code)} <span class="text-indigoExec text-xs">〉</span></td>
+            <td class="px-3 py-3 text-xs text-slate-500 whitespace-nowrap">${escHtml(s.cat)}</td>
+            <td class="px-3 py-3 text-right font-semibold ${s.nolQty ? 'text-emeraldExec' : 'text-slate-300'}">${fmtNum(s.nolQty)}</td>
+            <td class="px-3 py-3 text-right font-semibold ${s.groupQty ? 'text-indigoExec' : 'text-slate-300'}">${fmtNum(s.groupQty)}</td>
+            <td class="px-3 py-3 text-right ${isAll ? 'text-gold' : 'text-slate-300 line-through'}">${fmtNum(s.news1Qty)}</td>
+            <td class="px-3 py-3 text-right font-bold text-navy">${fmtNum(s.activeQty)}</td>
+            <td class="px-3 py-3 text-right text-slate-600">${fmtNum(s.remain)}</td>
+            <td class="px-3 py-3">
+              <div class="flex items-center gap-2">
+                <div class="flex-1 bg-slate-100 h-2 rounded-full overflow-hidden">
+                  <div class="h-2 rounded-full ${s.status === '매진' ? 'bg-rose-500' : 'bg-indigoExec'}" style="width:${Math.min(100, s.rate)}%"></div>
+                </div>
+                <span class="text-xs font-bold text-slate-700 w-11 text-right">${fmtPct(s.rate)}</span>
+              </div>
+            </td>
+            <td class="px-3 py-3 text-right font-semibold text-slate-800">${fmtWon(s.totalAmt)}</td>
+            <td class="px-4 py-3 text-center">${statusBadge(s.status)}</td>
+          </tr>
+        `).join('');
+      }
+
+      const mList = document.getElementById('showsMobileList');
+      if (list.length === 0) {
+        mList.innerHTML = '<div class="bg-white rounded-2xl p-6 text-center text-xs text-slate-400 border border-slate-200">조건에 맞는 회차가 없습니다.</div>';
+      } else {
+        mList.innerHTML = list.map(s => `
+          <button data-code="${escHtml(s.code)}"
+            class="touch-target w-full bg-white rounded-2xl border border-slate-200/80 shadow-sm p-3.5 text-left active:bg-slate-50 transition">
+            <div class="flex items-center justify-between gap-2">
+              <div class="font-bold text-sm text-navy">${escHtml(s.code)} <span class="text-xs font-semibold text-indigoExec">상세 〉</span></div>
+              <div class="flex items-center gap-1.5">
+                <span class="text-[11px] text-slate-400">${escHtml(s.cat)}</span>
+                ${statusBadge(s.status)}
+              </div>
+            </div>
+            <div class="mt-2.5 flex items-center gap-2">
+              <div class="flex-1 bg-slate-100 h-2 rounded-full overflow-hidden">
+                <div class="h-2 rounded-full ${s.status === '매진' ? 'bg-rose-500' : 'bg-indigoExec'}" style="width:${Math.min(100, s.rate)}%"></div>
+              </div>
+              <span class="text-xs font-extrabold text-navy tabular-nums">${fmtPct(s.rate)}</span>
+            </div>
+            <div class="mt-2.5 grid grid-cols-4 gap-1 text-[11px] tabular-nums bg-slate-50 rounded-xl p-2">
+              <div><span class="text-slate-400 block">놀티켓</span><strong class="text-emeraldExec">${s.nolQty}매</strong></div>
+              <div><span class="text-slate-400 block">단체</span><strong class="text-indigoExec">${s.groupQty}매</strong></div>
+              <div><span class="text-slate-400 block">잔여</span><strong class="text-slate-700">${s.remain}석</strong></div>
+              <div class="text-right"><span class="text-slate-400 block">금액</span><strong class="text-slate-800">${fmtWon(s.totalAmt)}</strong></div>
+            </div>
+          </button>
+        `).join('');
+      }
+    }
+
+    // =========================================================================
+    // 10. TAB 4: 단체·권종 분석
+    // =========================================================================
+    function renderAnalysisTab() {
+      const gMap = {};
+      state.rawData.directDetails.filter(d => !isNews1FreeAlloc(d)).forEach(d => {
+        if (!gMap[d.buyer]) gMap[d.buyer] = { qty: 0, amt: 0, items: [] };
+        gMap[d.buyer].qty += d.qty;
+        gMap[d.buyer].amt += d.amount;
+        gMap[d.buyer].items.push({ code: d.showCode, qty: d.qty });
+      });
+      const gEntries = Object.entries(gMap).sort((a, b) => b[1].qty - a[1].qty);
+      const totalGroupQty = gEntries.reduce((a, [, v]) => a + v.qty, 0);
+      document.getElementById('groupTotalBadge').textContent = `${fmtNum(totalGroupQty)}매`;
+
+      document.getElementById('groupAnalysisBody').innerHTML = gEntries.map(([buyer, v]) => `
+        <tr class="hover:bg-slate-50/80">
+          <td class="px-4 py-3 font-bold text-slate-800 whitespace-nowrap">${escHtml(buyer)}</td>
+          <td class="px-3 py-3 text-right font-bold text-indigoExec">${fmtNum(v.qty)}매</td>
+          <td class="px-3 py-3 text-right text-slate-700">${v.amt > 0 ? fmtWon(v.amt) : '<span class="text-slate-400">-</span>'}</td>
+          <td class="px-4 py-3">
+            <div class="flex flex-wrap gap-1">
+              ${v.items.map(it => `
+                <button data-code="${escHtml(it.code)}"
+                  class="touch-target px-2 py-0.5 rounded-md bg-indigoExec-soft hover:bg-indigo-200/70 text-indigoExec text-[11px] font-semibold transition">
+                  ${escHtml(it.code.slice(0, 8))} (${it.qty})
+                </button>
+              `).join('')}
+            </div>
+          </td>
+        </tr>
+      `).join('');
+
+      const tMap = {};
+      state.rawData.nolDetails.forEach(n => {
+        if (!tMap[n.tier]) tMap[n.tier] = { qty: 0, amt: 0 };
+        tMap[n.tier].qty += n.qty;
+        tMap[n.tier].amt += n.amount;
+      });
+      const tEntries = Object.entries(tMap).sort((a, b) => b[1].qty - a[1].qty);
+      const totalNolQty = tEntries.reduce((a, [, v]) => a + v.qty, 0);
+      document.getElementById('tierTotalBadge').textContent = `${fmtNum(totalNolQty)}매`;
+
+      document.getElementById('tierAnalysisBody').innerHTML = tEntries.map(([tier, v]) => `
+        <tr class="hover:bg-slate-50/80">
+          <td class="px-4 py-3 font-bold text-slate-800 whitespace-nowrap">${escHtml(tier)}</td>
+          <td class="px-3 py-3 text-right font-bold text-emeraldExec">${fmtNum(v.qty)}매</td>
+          <td class="px-3 py-3 text-right text-slate-600">${fmtPct(totalNolQty ? (v.qty / totalNolQty) * 100 : 0)}</td>
+          <td class="px-3 py-3 text-right font-semibold text-slate-800">${fmtWon(v.amt)}</td>
+          <td class="px-4 py-3 text-right text-slate-600">${fmtWon(v.qty ? v.amt / v.qty : 0)}</td>
+        </tr>
+      `).join('');
+    }
+
+    // =========================================================================
+    // 11. 모달 (회차 상세 / 일자 상세 / 시트 설정)
+    // =========================================================================
+    function openShowDetailModal(code, fromDate = '') {
+      const ordered = [...state.shows].sort((a, b) => a.num - b.num);
+      const idx = ordered.findIndex(x => x.code === code);
+      if (idx === -1) return;
+      const s = ordered[idx];
+      const prevCode = idx > 0 ? ordered[idx - 1].code : '';
+      const nextCode = idx < ordered.length - 1 ? ordered[idx + 1].code : '';
+
+      document.getElementById('modalTitle').textContent = `${s.code} 회차 상세`;
+      document.getElementById('modalSubtitle').textContent =
+        `${s.num}회차 · ${s.week}주차 · ${s.cat} · ${s.status}`;
+
+      const pctNol = s.cap ? (s.nolQty / s.cap) * 100 : 0;
+      const pctGrp = s.cap ? (s.groupQty / s.cap) * 100 : 0;
+      const pctN1  = s.cap ? (s.news1Qty / s.cap) * 100 : 0;
+      const pctRem = s.cap ? (s.remain / s.cap) * 100 : 0;
+
+      const directRows = s.directList.filter(d => state.calcMode === 'all' || !isNews1FreeAlloc(d));
+
+      const directHtml = directRows.length
+        ? directRows.map(d => `
+            <tr class="border-t border-slate-100">
+              <td class="py-2 pr-2 font-semibold text-slate-800">${escHtml(d.buyer)}</td>
+              <td class="py-2 px-2 text-xs text-slate-500">${escHtml(d.category)}</td>
+              <td class="py-2 px-2 text-right font-bold ${isNews1FreeAlloc(d) ? 'text-gold' : 'text-indigoExec'}">${fmtNum(d.qty)}매</td>
+              <td class="py-2 pl-2 text-right text-slate-700">${d.amount > 0 ? fmtWon(d.amount) : '-'}</td>
+            </tr>
+          `).join('')
+        : '<tr><td colspan="4" class="py-4 text-center text-xs text-slate-400">단체·직접 예매 내역 없음</td></tr>';
+
+      const nolHtml = s.nolList.length
+        ? s.nolList.map(n => `
+            <tr class="border-t border-slate-100">
+              <td class="py-2 pr-2 font-semibold text-slate-800">${escHtml(n.tier)}</td>
+              <td class="py-2 px-2 text-right font-bold text-emeraldExec">${fmtNum(n.qty)}매</td>
+              <td class="py-2 px-2 text-right text-slate-600">${fmtWon(n.unitPrice || (n.qty ? n.amount / n.qty : 0))}</td>
+              <td class="py-2 pl-2 text-right font-semibold text-slate-800">${fmtWon(n.amount)}</td>
+            </tr>
+          `).join('')
+        : '<tr><td colspan="4" class="py-4 text-center text-xs text-slate-400">놀티켓 판매 내역 없음</td></tr>';
+
+      document.getElementById('modalBody').innerHTML = `
+        <!-- 이전 / 40회차 빠른 이동 / 다음 네비게이션 -->
+        <div class="flex flex-wrap items-center gap-2 pb-3 border-b border-slate-100">
+          <button ${prevCode ? `data-code="${escHtml(prevCode)}" data-from-date="${escHtml(fromDate)}"` : 'disabled'}
+            class="touch-target px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-bold text-navy hover:bg-slate-50 disabled:opacity-40">
+            〈 이전
+          </button>
+          <select id="modalQuickSelect" aria-label="40회차 빠른 이동"
+            class="flex-1 min-w-[160px] px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-bold text-navy bg-slate-50 focus:bg-white focus:outline-none">
+            ${ordered.map(o => `<option value="${escHtml(o.code)}" ${o.code === code ? 'selected' : ''}>${o.num}회 · ${escHtml(o.code)} (${fmtNum(o.activeQty)}매 · ${fmtPct(o.rate)})</option>`).join('')}
+          </select>
+          <button ${nextCode ? `data-code="${escHtml(nextCode)}" data-from-date="${escHtml(fromDate)}"` : 'disabled'}
+            class="touch-target px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-bold text-navy hover:bg-slate-50 disabled:opacity-40">
+            다음 〉
+          </button>
+          ${fromDate ? `<button data-date="${escHtml(fromDate)}" class="touch-target px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700">← 날짜 전체</button>` : ''}
+        </div>
+
+        <!-- 해당 회차 4대 KPI -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center tabular-nums">
+          <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+            <div class="text-[11px] text-slate-500 font-semibold">사용량 / 기준</div>
+            <div class="text-sm sm:text-base font-extrabold text-navy mt-0.5">${fmtNum(s.activeQty)} / ${fmtNum(s.activeCap)}</div>
+          </div>
+          <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+            <div class="text-[11px] text-slate-500 font-semibold">잔여 좌석</div>
+            <div class="text-sm sm:text-base font-extrabold text-navy mt-0.5">${fmtNum(s.remain)}석</div>
+          </div>
+          <div class="p-2.5 rounded-xl bg-indigoExec-soft">
+            <div class="text-[11px] text-indigoExec font-semibold">점유율</div>
+            <div class="text-sm sm:text-base font-extrabold text-indigoExec mt-0.5">${fmtPct(s.rate)}</div>
+          </div>
+          <div class="p-2.5 rounded-xl bg-gold-soft">
+            <div class="text-[11px] text-gold font-semibold">예매 금액</div>
+            <div class="text-sm sm:text-base font-extrabold text-navy mt-0.5">${fmtWon(s.totalAmt)}</div>
+          </div>
+        </div>
+
+        <!-- 해당 회차 채널별 좌석 구성 바 -->
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between text-[11px] text-slate-500 tabular-nums">
+            <span class="font-bold text-slate-700">회차 좌석 구성 (총 ${s.cap}석)</span>
+            <span>놀티켓 ${s.nolQty} · 단체 ${s.groupQty} · 뉴스1 ${s.news1Qty} · 잔여 ${s.remain}</span>
+          </div>
+          <div class="w-full h-3.5 rounded-lg bg-slate-100 overflow-hidden flex">
+            <div class="bg-emeraldExec h-full" style="width:${pctNol}%"></div>
+            <div class="bg-indigoExec h-full" style="width:${pctGrp}%"></div>
+            <div class="bg-gold h-full" style="width:${pctN1}%"></div>
+            <div class="bg-slate-200 h-full" style="width:${pctRem}%"></div>
+          </div>
+        </div>
+
+        <!-- 단체·직접 예매 명단 -->
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <h4 class="text-xs font-bold text-slate-600">단체·직접 예매 명단</h4>
+            <span class="text-xs font-bold text-indigoExec tabular-nums">${fmtNum(directRows.reduce((a, x) => a + x.qty, 0))}매 · ${fmtWon(directRows.reduce((a, x) => a + x.amount, 0))}</span>
+          </div>
+          <table class="w-full text-xs sm:text-sm tabular-nums">
+            <thead class="text-slate-400 text-xs text-left">
+              <tr><th class="pb-1.5">구매자</th><th class="pb-1.5 px-2">구분</th><th class="pb-1.5 px-2 text-right">수량</th><th class="pb-1.5 text-right">금액</th></tr>
+            </thead>
+            <tbody>${directHtml}</tbody>
+          </table>
+        </div>
+
+        <!-- 놀티켓 권종별 판매 내역 -->
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <h4 class="text-xs font-bold text-slate-600">놀티켓 권종별 판매 내역</h4>
+            <span class="text-xs font-bold text-emeraldExec tabular-nums">${fmtNum(s.nolQty)}매 · ${fmtWon(s.nolAmt)}</span>
+          </div>
+          <table class="w-full text-xs sm:text-sm tabular-nums">
+            <thead class="text-slate-400 text-xs text-left">
+              <tr><th class="pb-1.5">권종명</th><th class="pb-1.5 px-2 text-right">매수</th><th class="pb-1.5 px-2 text-right">단가</th><th class="pb-1.5 text-right">금액</th></tr>
+            </thead>
+            <tbody>${nolHtml}</tbody>
+          </table>
+        </div>
+      `;
+
+      const sel = document.getElementById('modalQuickSelect');
+      if (sel) sel.addEventListener('change', e => openShowDetailModal(e.target.value, fromDate));
+      document.getElementById('detailModal').classList.remove('hidden');
+    }
+
+    function openDateDetailModal(isoDate) {
+      const dayShows = state.shows.filter(s => s.date === isoDate);
+      if (dayShows.length === 0) return;
+      const sumQty = dayShows.reduce((a, s) => a + s.activeQty, 0);
+      const sumCap = dayShows.reduce((a, s) => a + s.activeCap, 0);
+      const sumAmt = dayShows.reduce((a, s) => a + s.totalAmt, 0);
+
+      document.getElementById('modalTitle').textContent = `${isoDate} (${dayShows[0].dow}) 일자별 회차 요약`;
+      document.getElementById('modalSubtitle').textContent =
+        `총 ${dayShows.length}회차 · 누적 ${fmtNum(sumQty)}/${fmtNum(sumCap)}매 (${fmtPct(sumCap ? (sumQty / sumCap) * 100 : 0)}) · ${fmtWon(sumAmt)}`;
+
+      document.getElementById('modalBody').innerHTML = `
+        <div class="space-y-2.5">
+          ${dayShows.map(s => `
+            <button data-code="${escHtml(s.code)}" data-from-date="${escHtml(isoDate)}"
+              class="touch-target w-full p-3.5 rounded-xl border border-slate-200 hover:border-indigoExec hover:bg-indigoExec-soft/30 transition text-left">
+              <div class="flex items-center justify-between">
+                <span class="font-bold text-navy text-sm">${escHtml(s.code)}</span>
+                <span class="text-xs font-extrabold text-indigoExec tabular-nums">${fmtPct(s.rate)} (${fmtNum(s.activeQty)}/${fmtNum(s.activeCap)})</span>
+              </div>
+              <div class="mt-2 flex items-center justify-between text-xs text-slate-600 tabular-nums">
+                <span>놀티켓 ${s.nolQty}매 · 단체 ${s.groupQty}매 · 잔여 ${s.remain}석</span>
+                <span class="font-bold text-slate-800">${fmtWon(s.totalAmt)} 〉</span>
+              </div>
+            </button>
+          `).join('')}
+        </div>
+      `;
+      document.getElementById('detailModal').classList.remove('hidden');
+    }
+
+    function closeDetailModal() {
+      document.getElementById('detailModal').classList.add('hidden');
+    }
+
+    function openSettingsModal() {
+      document.getElementById('sheetUrlInput').value = state.sheetUrl;
+      document.getElementById('settingsError').classList.add('hidden');
+      document.getElementById('copyToast').classList.add('hidden');
+      document.getElementById('settingsModal').classList.remove('hidden');
+    }
+
+    function closeSettingsModal() {
+      document.getElementById('settingsModal').classList.add('hidden');
+    }
+
+    function saveSheetSettings() {
+      const val = document.getElementById('sheetUrlInput').value.trim();
+      if (!extractSheetId(val)) {
+        document.getElementById('settingsError').classList.remove('hidden');
+        document.getElementById('sheetUrlInput').focus();
+        return;
+      }
+      document.getElementById('settingsError').classList.add('hidden');
+      state.sheetUrl = val;
+      try { localStorage.setItem(STORAGE_KEY_SHEET, val); } catch (e) {}
+      closeSettingsModal();
+      loadData(true);
+    }
+
+    function resetDefaultSheet() {
+      document.getElementById('sheetUrlInput').value = DEFAULT_SHEET_URL;
+      document.getElementById('settingsError').classList.add('hidden');
+      state.sheetUrl = DEFAULT_SHEET_URL;
+      try { localStorage.removeItem(STORAGE_KEY_SHEET); } catch (e) {}
+    }
+
+    function copyShareUrl() {
+      const val = document.getElementById('sheetUrlInput').value.trim() || state.sheetUrl;
+      const id = extractSheetId(val) || '';
+      const base = window.location.href.split('?')[0];
+      const shareUrl = id ? `${base}?sheet=${encodeURIComponent(id)}` : base;
+
+      const ta = document.createElement('textarea');
+      ta.value = shareUrl;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); } catch (e) {}
+      document.body.removeChild(ta);
+
+      const toast = document.getElementById('copyToast');
+      toast.classList.remove('hidden');
+      setTimeout(() => toast.classList.add('hidden'), 2500);
+    }
+
+    // =========================================================================
+    // 12. 탭, 집계 기준, 자동 갱신 타이머 및 이벤트 위임
+    // =========================================================================
+    function setCalcMode(mode) {
+      state.calcMode = mode;
+      const allBtn = document.getElementById('modeAllBtn');
+      const realBtn = document.getElementById('modeRealBtn');
+      const hint = document.getElementById('modeSubHint');
+
+      if (mode === 'all') {
+        allBtn.className = 'touch-target flex-1 sm:flex-none px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition bg-navy text-white shadow-sm';
+        realBtn.className = 'touch-target flex-1 sm:flex-none px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition text-slate-600 hover:text-slate-900';
+        hint.textContent = '10,960석 기준 (뉴스1 포함)';
+      } else {
+        realBtn.className = 'touch-target flex-1 sm:flex-none px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition bg-navy text-white shadow-sm';
+        allBtn.className = 'touch-target flex-1 sm:flex-none px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition text-slate-600 hover:text-slate-900';
+        hint.textContent = '9,200석 기준 (뉴스1 제외)';
+      }
+      processAndRender();
+    }
+
+    function switchTab(tabId) {
+      state.activeTab = tabId;
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById(`tab-${tabId}`).classList.remove('hidden');
+
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        if (btn.dataset.tab === tabId) {
+          btn.className = 'tab-btn touch-target flex-1 min-w-[110px] px-3 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition whitespace-nowrap bg-navy text-white shadow-sm';
+        } else {
+          btn.className = 'tab-btn touch-target flex-1 min-w-[110px] px-3 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition whitespace-nowrap text-slate-600 hover:bg-slate-100';
+        }
+      });
+    }
+
+    function jumpToShowsFilter(weekVal, dayTypeVal) {
+      document.getElementById('filterWeek').value = weekVal || 'all';
+      document.getElementById('filterDayType').value = dayTypeVal || 'all';
+      document.getElementById('filterSearch').value = '';
+      switchTab('shows');
+      renderShowsTab();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function setAutoSyncInterval(val) {
+      const sec = Number(val);
+      state.autoSyncSec = Number.isFinite(sec) ? sec : 30;
+      try { localStorage.setItem(STORAGE_KEY_AUTOSYNC, String(state.autoSyncSec)); } catch (e) {}
+      restartAutoSyncTimer();
+    }
+
+    function restartAutoSyncTimer() {
+      if (autoSyncTimer) {
+        clearInterval(autoSyncTimer);
+        autoSyncTimer = null;
+      }
+      const sel = document.getElementById('autoSyncSelect');
+      if (sel) sel.value = String(state.autoSyncSec);
+      if (state.autoSyncSec > 0) {
+        autoSyncTimer = setInterval(() => {
+          if (document.visibilityState === 'visible') {
+            loadData(false);
+          }
+        }, state.autoSyncSec * 1000);
+      }
+    }
+
+    // 전역 클릭/터치 이벤트 위임
+    document.addEventListener('click', e => {
+      const codeEl = e.target.closest('[data-code]');
+      if (codeEl && codeEl.dataset.code) {
+        openShowDetailModal(codeEl.dataset.code, codeEl.dataset.fromDate || '');
+        return;
+      }
+      const dateEl = e.target.closest('[data-date]');
+      if (dateEl && dateEl.dataset.date) {
+        openDateDetailModal(dateEl.dataset.date);
+        return;
+      }
+      const weekEl = e.target.closest('[data-week]');
+      if (weekEl && weekEl.dataset.week) {
+        jumpToShowsFilter(weekEl.dataset.week, 'all');
+        return;
+      }
+      const catEl = e.target.closest('[data-cat]');
+      if (catEl && catEl.dataset.cat) {
+        jumpToShowsFilter('all', catEl.dataset.cat);
+      }
+    });
+
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') {
+        closeDetailModal();
+        closeSettingsModal();
+      }
+    });
+
+    // 모바일·PC 탭 복귀 시 10초 이상 경과했으면 즉시 재동기화
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && Date.now() - state.lastSuccessAt > 10000) {
+        loadData(false);
+      }
+    });
+
+    window.addEventListener('focus', () => {
+      if (Date.now() - state.lastSuccessAt > 10000) {
+        loadData(false);
+      }
+    });
+
+    // =========================================================================
+    // 13. 초기화
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      const params = new URLSearchParams(window.location.search);
+      const paramSheet = params.get('sheet');
+      let savedSheet = null;
+      let savedAuto = null;
+      try {
+        savedSheet = localStorage.getItem(STORAGE_KEY_SHEET);
+        savedAuto = localStorage.getItem(STORAGE_KEY_AUTOSYNC);
+      } catch (e) {}
+
+      if (paramSheet && extractSheetId(paramSheet)) {
+        state.sheetUrl = paramSheet;
+      } else if (savedSheet && extractSheetId(savedSheet)) {
+        state.sheetUrl = savedSheet;
+      } else {
+        state.sheetUrl = DEFAULT_SHEET_URL;
+      }
+
+      if (savedAuto !== null && Number.isFinite(Number(savedAuto))) {
+        state.autoSyncSec = Number(savedAuto);
+      }
+
+      updateDDay();
+      processAndRender();
+      restartAutoSyncTimer();
+      loadData(false);
+    });
+  </script>
+</body>
+</html>
